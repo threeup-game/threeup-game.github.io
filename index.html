@@ -116,9 +116,18 @@ body{
 [data-l="1"]{--c:var(--l1)} [data-l="2"]{--c:var(--l2)} [data-l="3"]{--c:var(--l3)} [data-l="4"]{--c:var(--l4)}
 [data-l="5"]{--c:var(--l5)} [data-l="6"]{--c:var(--l6)} [data-l="7"]{--c:var(--l7)} [data-l="8"]{--c:var(--l8)}
 [data-l="9"]{--c:var(--l9)} [data-l="10"]{--c:var(--l10)}
-/* 10は最高の数字なので、にじ色に光らせる */
-[data-l="10"] .tile{background:linear-gradient(135deg,#5B8CFF,#3FD0C9 25%,#7BE07B 45%,#F5D547 65%,#FF9F43 80%,#FF5E7E); box-shadow:0 0 26px 2px var(--l10), inset 0 -5px 0 rgba(0,0,0,.18)}
 .tile .n10{font-size:.82em}
+/* 5〜10はガラスのブロック：すきとおった色に白く光る数字。数字が大きいほど光が強い。10はクリスタル */
+[data-l="5"]{--k:1} [data-l="6"]{--k:2} [data-l="7"]{--k:3} [data-l="8"]{--k:4} [data-l="9"]{--k:5} [data-l="10"]{--k:6}
+:is([data-l="5"],[data-l="6"],[data-l="7"],[data-l="8"],[data-l="9"],[data-l="10"]) .tile{
+  background:linear-gradient(160deg,color-mix(in srgb,var(--c) 55%,transparent),color-mix(in srgb,var(--c) 22%,transparent));
+  -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px);
+  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55), inset 0 10px 14px -8px rgba(255,255,255,.7), 0 0 calc(var(--k)*3px + 6px) -2px var(--c)}
+:is([data-l="5"],[data-l="6"],[data-l="7"],[data-l="8"],[data-l="9"],[data-l="10"]) .n{color:#fff; text-shadow:0 0 calc(var(--k)*2px + 4px) var(--c), 0 2px 0 rgba(0,0,0,.25)}
+[data-l="8"] .n{text-shadow:0 0 14px #fff, 0 2px 0 rgba(0,0,0,.35)}
+[data-l="10"] .tile{background:linear-gradient(135deg,rgba(255,201,214,.55),rgba(196,218,255,.45) 50%,rgba(221,201,255,.55));
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.8), inset 0 10px 14px -8px #fff, 0 0 22px rgba(255,255,255,.5)}
+[data-l="10"] .n{text-shadow:0 0 10px #fff, 0 0 18px #C4DAFF}
 
 .float{position:absolute; pointer-events:none; transform:translate(-50%,-50%); font-family:var(--display); font-size:1.3rem; color:var(--spot); text-shadow:0 2px 8px rgba(0,0,0,.6); animation:up .8s ease-out forwards; z-index:5}
 @keyframes up{to{transform:translate(-50%,-160%); opacity:0}}
@@ -130,12 +139,24 @@ body{
 /* 5ができたときの光の波紋 */
 .ripple-layer{position:absolute; inset:0; border-radius:20px; overflow:hidden; pointer-events:none; z-index:4}
 .ripple{position:absolute; width:0; height:0; transform:translate(-50%,-50%); border-radius:50%;
-  border:5px solid var(--l5); box-shadow:0 0 22px 4px rgba(255,159,67,.8), inset 0 0 18px 2px rgba(255,159,67,.5);
-  opacity:0; animation:ripple 1s cubic-bezier(.2,.6,.3,1) forwards}
-.ripple.second{border-color:var(--spot); border-width:3px; box-shadow:0 0 16px 3px rgba(255,233,168,.6)}
-@keyframes ripple{0%{width:0; height:0; opacity:1}70%{opacity:.85}100%{width:var(--d); height:var(--d); opacity:0}}
-.cell.wave{animation:wave .55s ease-out both}
-@keyframes wave{0%{box-shadow:none; filter:none}35%{box-shadow:0 0 0 3px rgba(255,159,67,.9), 0 0 22px 4px rgba(255,159,67,.7); filter:brightness(1.6)}100%{box-shadow:none; filter:none}}
+  border:2px solid #fff; box-shadow:0 0 14px 2px rgba(255,255,255,.7), inset 0 0 10px 1px rgba(255,255,255,.5);
+  opacity:0; animation:ripple 1.6s cubic-bezier(.2,.6,.3,1) forwards}
+.ripple.second{border-width:1.5px}
+@keyframes ripple{0%{width:0; height:0; opacity:.95}70%{opacity:.6}100%{width:var(--d); height:var(--d); opacity:0}}
+/* 光が届いたマスはふわっと光り、数字のブロックは少しだけ浮かぶ */
+.cell.wave{animation:wave .8s ease-out both}
+.cell.wave .tile{animation:bob .85s cubic-bezier(.3,1.4,.5,1) both; animation-delay:inherit}
+@keyframes bob{0%{transform:translateY(0) scale(1)}40%{transform:translateY(calc(var(--bob,6px)*-1)) scale(var(--bobs,1.05))}70%{transform:translateY(1px) scale(.99)}100%{transform:translateY(0) scale(1)}}
+/* マスの光る色は数字ごとに変わる（--wcにマスごとの色が入る） */
+@keyframes wave{0%{box-shadow:none; filter:none}35%{box-shadow:0 0 0 1.5px var(--wc,#fff), 0 0 18px 3px var(--wc,#fff); filter:brightness(1.35)}100%{box-shadow:none; filter:none}}
+/* 7からは、生まれたブロックからやわらかい光がふくらむ */
+.bloom{position:absolute; width:var(--bs); height:var(--bs); border-radius:50%; pointer-events:none; z-index:3;
+  transform:translate(-50%,-50%) scale(.15); opacity:0; mix-blend-mode:screen;
+  background:radial-gradient(circle,var(--bc) 0%,var(--bc2,transparent) 38%,transparent 68%);
+  animation:bloom 1.3s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes bloom{0%{transform:translate(-50%,-50%) scale(.15); opacity:0}20%{opacity:var(--bo,.5)}100%{transform:translate(-50%,-50%) scale(1); opacity:0}}
+.shake-big{animation:shakeBig .5s}
+@keyframes shakeBig{15%{transform:translate(-6px,1px)}30%{transform:translate(6px,-1px)}45%{transform:translate(-4px,0)}60%{transform:translate(3px,0)}80%{transform:translate(-1px,0)}}
 @media (prefers-reduced-motion: reduce){ .tile,.float,.pop .tile{animation:none!important; transition:none!important} }
 </style>
 
@@ -238,7 +259,7 @@ body{
     boardEl.appendChild(b); cells.push(b);
   }
 
-  const tileHTML=l=>l?`<span class="tile">${l===10?'<span class="n10">10</span>':l}</span>`:"";
+  const tileHTML=l=>l?`<span class="tile"><span class="n${l===10?' n10':''}">${l}</span></span>`:"";
   // 「つぎ」に出る数字：盤面の最高の数字より1つ小さいところまで出る（最初は1と2、最大6まで）
   // 小さい数字ほど出やすい：1が40、2が27、3が17、4が9、5が5、6が2 の割合
   const WEIGHT=[0,40,27,17,9,5,2], NEXT_CAP=6;
@@ -336,10 +357,10 @@ body{
     }catch(e){}
   }
   // ポコッ：置いたときの音（水滴っぽく）
-  function plop(){
+  function plop(at=0,f=380){
     try{
-      const a=audio(), t=a.currentTime, o=a.createOscillator(), g=a.createGain();
-      o.type="sine"; o.frequency.setValueAtTime(380,t); o.frequency.exponentialRampToValueAtTime(560,t+.05);
+      const a=audio(), t=a.currentTime+at, o=a.createOscillator(), g=a.createGain();
+      o.type="sine"; o.frequency.setValueAtTime(f,t); o.frequency.exponentialRampToValueAtTime(f*1.47,t+.05);
       g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.06,t+.006); g.gain.exponentialRampToValueAtTime(.0001,t+.1);
       o.connect(g); out(g,.25); o.start(t); o.stop(t+.15);
     }catch(e){}
@@ -362,6 +383,25 @@ body{
     if(step===1){ bell(note(base),0); bell(note(base+2),.06); pad(root); sparkle(.04,.25,.04) }
     else if(step===2){ [0,2,4].forEach((k,n)=>bell(note(base+k),n*.065,1.3)); pad(root,0,1.2,.15); sparkle(.1,.45,.07) }
     else { boom(); [0,2,4,5,7].forEach((k,n)=>bell(note(base+k),n*.055,1.6,.15)); pad(root,0,1.6,.18); sparkle(.12,.7,.09) }
+  }
+  // 5以上ができたときに上乗せする音。数字が大きいほど、駆け上がる音が長く・高くなり、響きも厚くなる
+  //   5：4音で駆け上がる＋低音＋シャラーン　6：5音＋上でキラキラ　7：6音＋1オクターブ上も重ねる
+  //   8：7音　9〜10：さらに「ドン」と2回目の駆け上がり
+  function sfxHype(lv){
+    const p=lv-4, a=Math.min(3+p,7), start=p-1, sp=.075-p*.004;
+    pad(note(start)/4,.08,1.6+p*.2,.16);                        // ふわっと低音で支える
+    pad(note(start+2)/2,.08,1.4+p*.2,.08);
+    for(let n=0;n<a;n++){
+      const t=.1+n*sp, k=start+n;
+      bell(note(k),t,1.3+p*.1,.13+p*.008);                      // 駆け上がる鈴
+      if(p>=3) bell(note(k)*2,t+.01,1,.05);                    // 7からは1オクターブ上も重ねる
+    }
+    const top=.1+a*sp;
+    bell(note(start+a+1),top+.05,2+p*.2,.15);                  // 最後に高い音を長く
+    if(p>=2) [0,2,4].forEach((k,n)=>bell(note(start+a+3+k),top+.2+n*.09,1.2,.05));  // 上でキラキラ
+    sparkle(.05,.9+p*.15,.05+p*.01);
+    sparkle(top,.8+p*.15,.04+p*.008);
+    if(p>=5){ boom(); [0,2,4,5,7,9,10].forEach((k,n)=>bell(note(k+(p>=6?7:5)),top+.35+n*.06,1.8,.13)); sparkle(top+.35,1.2,.09) }
   }
   function sfxFinale(){ [0,2,4,5,7,9,10].forEach((k,n)=>bell(note(k),n*.07,1.8,.15)); pad(note(0)/4,0,2,.18); sparkle(.2,1,.09) }
   function sfxOver(){ [7,4,2,0].forEach((k,n)=>bell(note(k)/2,n*.2,1.4,.14)) }
@@ -405,31 +445,63 @@ body{
     return out;
   }
 
-  // 5を中心に、光の輪が盤面全体に広がる。マスは輪が届いた順に光る
-  function ripple(i){
+  // 5以上ができたら、その数字を中心に光の輪が盤面全体に広がる。マスは輪が届いた順に光り、ブロックが浮かぶ
+  // 数字が大きいほど色が上質になる：5〜6 白 → 7 シャンパンゴールド → 8 ゴールド＋ローズゴールド → 9〜10 パールの虹色
+  const PEARL=["#FFC9D6","#FFE4B3","#CDEFD9","#C4DAFF","#DDC9FF"];
+  const FX={
+    5:{rings:["#FFFFFF","#FFFFFF"], cells:["#FFFFFF"]},
+    6:{rings:["#FFFFFF","#F6E7BF","#FFFFFF"], cells:["#FFFFFF","#F6E7BF"]},
+    7:{rings:["#EED9A4","#FFFFFF","#EED9A4"], cells:["#EED9A4","#FFF4DA"], bloom:["#FFF4DA","#EED9A455"], bo:.35},
+    8:{rings:["#EED9A4","#F2BBA7","#FFFFFF","#EED9A4"], cells:["#EED9A4","#F2BBA7"], bloom:["#FFF4DA","#F2BBA766"], bo:.45},
+    9:{rings:PEARL, cells:PEARL, bloom:["#FFFFFF","#C4DAFF66"], bo:.55, shake:"shake", gap:200},
+    10:{rings:[...PEARL,"#FFFFFF"], cells:PEARL, bloom:["#FFFFFF","#FFC9D677"], bo:.7, shake:"shake-big", gap:180}
+  };
+  function ripple(i,lv){
+    const p=lv-4, fx=FX[Math.min(lv,10)];          // 5→1 … 10→6
+    sfxHype(lv);
     if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let layer=$("rippleLayer");
     if(!layer){ layer=document.createElement("div"); layer.id="rippleLayer"; layer.className="ripple-layer"; wrap.appendChild(layer) }
     const wr=wrap.getBoundingClientRect(), r=cells[i].getBoundingClientRect();
     const cx=r.left-wr.left+r.width/2, cy=r.top-wr.top+r.height/2;
     const far=Math.max(Math.hypot(cx,cy),Math.hypot(wr.width-cx,cy),Math.hypot(cx,wr.height-cy),Math.hypot(wr.width-cx,wr.height-cy));
-    [0,180].forEach((delay,k)=>{
+    const gap=fx.gap||240;
+    fx.rings.forEach((col,k)=>{
+      const delay=k*gap;
       const ring=document.createElement("div"); ring.className="ripple"+(k?" second":"");
+      ring.style.borderColor=col; ring.style.boxShadow=`0 0 14px 2px ${col}b3, inset 0 0 10px 1px ${col}80`;
       ring.style.left=cx+"px"; ring.style.top=cy+"px";
       ring.style.setProperty("--d",(far*2+80)+"px");
       ring.style.animationDelay=delay+"ms";
-      layer.appendChild(ring); setTimeout(()=>ring.remove(),1300+delay);
+      layer.appendChild(ring); setTimeout(()=>ring.remove(),2000+delay);
     });
     const r0=Math.floor(i/N), c0=i%N, cellPx=r.width+8;
+    const pops=[], bob=(4+p*1.5)+"px", bobs=(1.03+p*.012).toFixed(3);
     cells.forEach((c,j)=>{
       if(j===i) return;
       const d=Math.hypot(Math.floor(j/N)-r0, j%N-c0);
+      const ms=Math.round(d*cellPx/far*750);
       c.classList.remove("wave"); void c.offsetWidth;
-      c.style.animationDelay=Math.round(d*cellPx/far*420)+"ms";
+      c.style.animationDelay=ms+"ms";
+      c.style.setProperty("--bob",bob); c.style.setProperty("--bobs",bobs);
+      c.style.setProperty("--wc",fx.cells[Math.round(d*1.5)%fx.cells.length]);
       c.classList.add("wave");
-      setTimeout(()=>{ c.classList.remove("wave"); c.style.animationDelay="" },1500);
+      if(grid[j]) pops.push(ms);
+      setTimeout(()=>{ c.classList.remove("wave"); c.style.animationDelay="" },1900);
     });
-    sparkle(.05,.9,.06);
+    // 浮かぶブロックごとに「ぽこっ」。遠いブロックほど少し高い音。大きい数字ほど高く始まる
+    pops.sort((a,b)=>a-b).forEach((ms,n)=>plop(ms/1000+.12, 420*Math.pow(2,(Math.min(n,10)+p-1)/12)));
+    // 7からは生まれたブロックからやわらかい光がふくらむ。9から少しゆれる
+    if(fx.bloom){
+      const b=document.createElement("div"); b.className="bloom";
+      b.style.left=cx+"px"; b.style.top=cy+"px"; b.style.setProperty("--bs",(far*1.6)+"px");
+      b.style.setProperty("--bc",fx.bloom[0]); b.style.setProperty("--bc2",fx.bloom[1]); b.style.setProperty("--bo",fx.bo);
+      layer.appendChild(b); setTimeout(()=>b.remove(),1400);
+    }
+    if(fx.shake){
+      wrap.classList.remove("shake","shake-big"); void wrap.offsetWidth; wrap.classList.add(fx.shake);
+      setTimeout(()=>wrap.classList.remove(fx.shake),600);
+    }
   }
 
   function place(i){
@@ -455,7 +527,7 @@ body{
       const nl=l+step;
       if(nl>MAX){ grid[i]=0; score+=1000; sfxFinale() } else { grid[i]=nl; maxSeen=Math.max(maxSeen,nl) }
       render();
-      if(grid[i]===5) ripple(i);   // 5ができたら光の波紋
+      if(grid[i]>=5) ripple(i,grid[i]);   // 5以上ができたら光の波紋（大きい数字ほど派手）
       if(grid[i]){ anim(cells[i],"pop"); setTimeout(()=>resolve(i,chain+1),260) }
       else { busy=false; checkOver() }
     },230);
