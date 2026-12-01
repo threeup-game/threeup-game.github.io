@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="同じ数字を3つくっつけるだけのパズルゲーム Three Up">
+<meta name="theme-color" content="#17132E">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Three Up">
+<style>html{-webkit-text-size-adjust:100%}body{margin:0}[hidden]{display:none!important}:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}</style>
+</head>
+<body>
+<title>Three Up</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
+<style>
+/* Layout: 上に「次に置くもの」、真ん中に5×5の床、それだけ */
+:root{
+  color-scheme: dark;
+  --stage:#17132E; --line:#3A3070; --ink:#F3EEFF; --muted:#A79DD6; --spot:#FFE9A8;
+  --l1:#5B8CFF; --l2:#3FD0C9; --l3:#7BE07B; --l4:#F5D547; --l5:#FF9F43; --l6:#FF5E7E; --l7:#C77DFF; --l8:#FFFFFF; --l9:#6FE7FF; --l10:#FFD45C;
+  --tile-ink:#16122C;
+  --display:"Dela Gothic One", "Hiragino Sans", "Yu Gothic", sans-serif;
+  --body:"M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Yu Gothic", sans-serif;
+}
+html,body{height:100%}
+[hidden]{display:none!important}
+body{
+  background:radial-gradient(120% 70% at 50% -10%, #3B2E7A 0%, var(--stage) 55%), var(--stage);
+  color:var(--ink); font-family:var(--body); font-weight:500;
+  padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px));
+  padding-block:16px; box-sizing:border-box; overflow-x:hidden;
+  -webkit-tap-highlight-color:transparent; user-select:none;
+}
+.app{max-width:420px; margin:0 auto; display:flex; flex-direction:column; gap:16px; align-items:center}
+.top{width:100%; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:12px}
+.scorebox{text-align:center}
+.score{font-family:var(--display); font-size:3rem; font-variant-numeric:tabular-nums; line-height:1}
+.best{font-size:.8rem; color:var(--muted); margin-top:4px}
+.next{justify-self:start; display:flex; flex-direction:column; align-items:center; gap:4px; font-size:.75rem; font-weight:800; color:var(--muted)}
+.next .mini{width:58px; height:58px; position:relative}
+.tools{justify-self:end; display:flex; gap:8px}
+.help-btn svg{width:22px; height:22px; display:block; margin:auto}
+.toggles{display:flex; flex-direction:column; gap:8px}
+.toggle{display:flex; align-items:center; justify-content:space-between; gap:12px; width:100%; padding:12px 14px; border-radius:14px; border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--ink); font:inherit; font-weight:800; font-size:1rem; cursor:pointer}
+.switch{position:relative; width:52px; height:30px; border-radius:999px; background:#3A3070; transition:background .2s; flex:none}
+.switch::after{content:""; position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:50%; background:#F3EEFF; transition:transform .2s}
+.toggle[aria-checked="true"] .switch{background:var(--l3)}
+.toggle[aria-checked="true"] .switch::after{transform:translateX(22px)}
+.menu{position:fixed; inset:0; z-index:15; overflow-y:auto;
+  background:radial-gradient(120% 70% at 50% -10%, #3B2E7A 0%, var(--stage) 60%), var(--stage);
+  display:flex; align-items:center; justify-content:center;
+  padding:max(24px, env(safe-area-inset-top,0px)) max(16px, env(safe-area-inset-right,0px)) max(24px, env(safe-area-inset-bottom,0px)) max(16px, env(safe-area-inset-left,0px))}
+.menu-inner{width:100%; max-width:320px; display:flex; flex-direction:column; align-items:center; gap:22px}
+.logo-tiles{display:flex; gap:10px}
+.logo-tiles>span{position:relative; width:64px; height:64px; color:var(--tile-ink)}
+.logo-tiles>span:nth-child(1){transform:rotate(-8deg) translateY(6px)}
+.logo-tiles>span:nth-child(3){transform:rotate(8deg) translateY(-6px)}
+.logo-tiles .tile{font-size:2rem}
+.menu-title{font-family:var(--display); font-weight:400; font-size:3.4rem; margin:0; line-height:1; letter-spacing:.02em}
+.menu-title em{font-style:normal; color:var(--spot)}
+.menu-btns{width:100%; display:flex; flex-direction:column; gap:12px}
+.menu-btn{width:100%; padding:16px; border-radius:18px; border:1px solid var(--line); background:#221B45; color:var(--ink); font:inherit; font-weight:800; font-size:1.1rem; cursor:pointer}
+.menu-btn.main{background:var(--spot); border-color:var(--spot); color:var(--tile-ink); font-family:var(--display); font-weight:400; font-size:1.6rem; padding:18px; box-shadow:0 8px 30px -8px var(--spot)}
+.menu-btn:active{transform:scale(.97)}
+.menu-best{color:var(--muted); font-size:.9rem}
+.over-btns{display:flex; gap:10px; flex-wrap:wrap; justify-content:center}
+.ghost{background:transparent; color:var(--ink); border:1px solid var(--line); border-radius:999px; padding:14px 24px; font:inherit; font-weight:800; font-size:1rem; cursor:pointer}
+.sheet{max-height:calc(100% - 8px); overflow-y:auto; overflow-x:hidden; box-sizing:border-box}
+.reset-btn{justify-content:center; font-size:.9rem}
+.confirm{display:flex; flex-direction:column; gap:10px; padding:12px; border-radius:14px; border:1px solid var(--l6); background:rgba(255,94,126,.08)}
+.confirm p{margin:0; font-size:.85rem; line-height:1.5}
+.confirm-btns{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.confirm-btns button{padding:12px 8px}
+.danger{background:var(--l6); color:var(--tile-ink); border:0; border-radius:999px; font:inherit; font-weight:800; cursor:pointer}
+.lang-row{display:flex; flex-direction:column; gap:8px}
+.lang-label{font-weight:800; font-size:.9rem; color:var(--muted)}
+.langs{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.lang-btn{padding:12px; border-radius:14px; border:1px solid var(--line); background:rgba(255,255,255,.04); color:var(--ink); font:inherit; font-weight:800; cursor:pointer}
+.lang-btn[aria-pressed="true"]{background:var(--spot); border-color:var(--spot); color:var(--tile-ink)}
+.note{margin:0; font-size:.75rem; color:var(--muted); line-height:1.5}
+.help-btn{width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:rgba(255,255,255,.06); color:var(--ink); font-family:var(--display); font-size:1.3rem; cursor:pointer}
+.modal{position:fixed; inset:0; z-index:20; background:rgba(10,8,24,.75); display:flex; align-items:center; justify-content:center;
+  padding:max(16px, env(safe-area-inset-top,0px)) max(16px, env(safe-area-inset-right,0px)) max(16px, env(safe-area-inset-bottom,0px)) max(16px, env(safe-area-inset-left,0px))}
+.sheet{background:#221B45; border:1px solid var(--line); border-radius:20px; padding:22px; max-width:360px; width:100%; display:flex; flex-direction:column; gap:14px}
+.sheet h2{font-family:var(--display); font-weight:400; margin:0; font-size:1.5rem; text-align:center}
+.sheet ul{margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:10px; font-size:.95rem; line-height:1.5}
+.sheet li b{color:var(--spot)}
+
+.rule{margin:0; font-size:1.05rem; font-weight:800; text-align:center}
+.rule em{font-style:normal; color:var(--spot)}
+.rule small{font-size:.8rem; color:var(--muted); font-weight:500}
+.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-2px)}}
+
+.board-wrap{position:relative; width:100%}
+.board{
+  display:grid; grid-template-columns:repeat(5,1fr); gap:8px; padding:10px;
+  background:#141029; border:1px solid var(--line); border-radius:20px;
+  aspect-ratio:1/1; max-width:100%;
+}
+.cell{position:relative; border:0; padding:0; border-radius:14px; cursor:pointer; background:rgba(255,255,255,.05); font:inherit; color:var(--tile-ink)}
+.cell:hover:not(.filled){background:rgba(255,233,168,.15)}
+.cell:focus-visible, button:focus-visible{outline:2px solid var(--spot); outline-offset:2px}
+.tile{
+  position:absolute; inset:0; border-radius:14px; display:flex; align-items:center; justify-content:center;
+  background:var(--c); box-shadow:0 0 18px -4px var(--c), inset 0 -5px 0 rgba(0,0,0,.18);
+  font-family:var(--display); font-size:clamp(1.4rem,8vw,2.2rem);
+  transition:transform .2s ease, opacity .2s ease;
+}
+.vanish .tile{transform:scale(.2); opacity:0}
+.pop .tile{animation:pop .32s ease}
+@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
+[data-l="1"]{--c:var(--l1)} [data-l="2"]{--c:var(--l2)} [data-l="3"]{--c:var(--l3)} [data-l="4"]{--c:var(--l4)}
+[data-l="5"]{--c:var(--l5)} [data-l="6"]{--c:var(--l6)} [data-l="7"]{--c:var(--l7)} [data-l="8"]{--c:var(--l8)}
+[data-l="9"]{--c:var(--l9)} [data-l="10"]{--c:var(--l10)}
+/* 10は最高の数字なので、にじ色に光らせる */
+[data-l="10"] .tile{background:linear-gradient(135deg,#5B8CFF,#3FD0C9 25%,#7BE07B 45%,#F5D547 65%,#FF9F43 80%,#FF5E7E); box-shadow:0 0 26px 2px var(--l10), inset 0 -5px 0 rgba(0,0,0,.18)}
+.tile .n10{font-size:.82em}
+
+.float{position:absolute; pointer-events:none; transform:translate(-50%,-50%); font-family:var(--display); font-size:1.3rem; color:var(--spot); text-shadow:0 2px 8px rgba(0,0,0,.6); animation:up .8s ease-out forwards; z-index:5}
+@keyframes up{to{transform:translate(-50%,-160%); opacity:0}}
+
+.overlay{position:absolute; inset:0; border-radius:20px; background:rgba(16,12,36,.88); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:12px; z-index:6}
+.overlay h2{font-family:var(--display); font-weight:400; margin:0; font-size:2rem; color:var(--spot)}
+.overlay p{margin:0; font-size:1.1rem}
+.primary{background:var(--spot); color:var(--tile-ink); border:0; border-radius:999px; padding:14px 32px; font:inherit; font-weight:800; font-size:1.1rem; cursor:pointer}
+/* 5ができたときの光の波紋 */
+.ripple-layer{position:absolute; inset:0; border-radius:20px; overflow:hidden; pointer-events:none; z-index:4}
+.ripple{position:absolute; width:0; height:0; transform:translate(-50%,-50%); border-radius:50%;
+  border:5px solid var(--l5); box-shadow:0 0 22px 4px rgba(255,159,67,.8), inset 0 0 18px 2px rgba(255,159,67,.5);
+  opacity:0; animation:ripple 1s cubic-bezier(.2,.6,.3,1) forwards}
+.ripple.second{border-color:var(--spot); border-width:3px; box-shadow:0 0 16px 3px rgba(255,233,168,.6)}
+@keyframes ripple{0%{width:0; height:0; opacity:1}70%{opacity:.85}100%{width:var(--d); height:var(--d); opacity:0}}
+.cell.wave{animation:wave .55s ease-out both}
+@keyframes wave{0%{box-shadow:none; filter:none}35%{box-shadow:0 0 0 3px rgba(255,159,67,.9), 0 0 22px 4px rgba(255,159,67,.7); filter:brightness(1.6)}100%{box-shadow:none; filter:none}}
+@media (prefers-reduced-motion: reduce){ .tile,.float,.pop .tile{animation:none!important; transition:none!important} }
+</style>
+
+<div class="app">
+  <div class="top">
+    <div class="tools">
+      <button class="help-btn" id="setBtn" type="button" aria-label="せってい" data-ta="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+      <button class="help-btn" id="helpBtn" type="button" aria-label="あそびかた" data-ta="help">?</button>
+    </div>
+    <div class="scorebox"><div class="score" id="score">0</div><div class="best"><span data-t="best">ベスト</span> <span id="best">0</span></div></div>
+    <div class="next"><span data-t="next">つぎ</span><div class="mini" id="cur"></div></div>
+  </div>
+
+  <div class="board-wrap" id="wrap">
+    <div class="board" id="board" role="grid" aria-label="5×5のマス" data-ta="board"></div>
+    <div class="overlay" id="over" hidden>
+      <h2 data-t="over">おわり</h2>
+      <p id="overText"></p>
+      <div class="over-btns">
+        <button class="primary" id="retry" type="button" data-t="retry">もう1回</button>
+        <button class="ghost" id="toMenu" type="button" data-t="menu">メニュー</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="menu" id="menu">
+  <div class="menu-inner">
+    <div class="logo" aria-hidden="true">
+      <div class="logo-tiles"><span data-l="1"><span class="tile">1</span></span><span data-l="2"><span class="tile">2</span></span><span data-l="3"><span class="tile">3</span></span></div>
+    </div>
+    <h1 class="menu-title">Three <em>Up</em></h1>
+    <div class="menu-btns">
+      <button class="menu-btn main" id="mStart" type="button" data-t="start">スタート</button>
+      <button class="menu-btn" id="mSet" type="button" data-t="settings">せってい</button>
+      <button class="menu-btn" id="mHelp" type="button" data-t="help">あそびかた</button>
+    </div>
+    <div class="menu-best"><span data-t="best">ベスト</span> <span id="menuBest">0</span></div>
+  </div>
+</div>
+
+<div class="modal" id="help" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+  <div class="sheet">
+    <h2 id="helpTitle" data-t="help">あそびかた</h2>
+    <ul id="rules">
+      <li>空いているマスをタップして、「つぎ」の数字を置く</li>
+      <li>同じ数字を<b>3つくっつける</b>と合体して、1つ大きい数字になる</li>
+      <li><b>4つ</b>でボーナス：数字が2つアップ、点数2倍</li>
+      <li><b>5つ以上</b>でスーパー：数字が3つアップ、点数3倍、周りのマスも消える</li>
+      <li>マスが全部埋まったら終わり</li>
+    </ul>
+    <button class="primary" id="helpClose" type="button" data-t="ok">わかった</button>
+  </div>
+</div>
+
+<div class="modal" id="settings" hidden role="dialog" aria-modal="true" aria-labelledby="setTitle">
+  <div class="sheet">
+    <h2 id="setTitle" data-t="settings">せってい</h2>
+    <div class="toggles">
+      <button class="toggle" id="tSound" type="button" role="switch" aria-checked="true"><span data-t="sound">音</span><span class="switch"></span></button>
+    </div>
+    <div class="lang-row">
+      <span class="lang-label" data-t="lang">言語</span>
+      <div class="langs" role="group" aria-label="Language">
+        <button class="lang-btn" type="button" data-lang="ja" lang="ja" aria-pressed="true">日本語</button>
+        <button class="lang-btn" type="button" data-lang="en" lang="en" aria-pressed="false">English</button>
+      </div>
+    </div>
+    <div class="lang-row">
+      <span class="lang-label" data-t="data">データ</span>
+      <button class="toggle reset-btn" id="rGame" type="button" data-t="restart">今のゲームをやりなおす</button>
+      <button class="toggle reset-btn" id="rSet" type="button" data-t="resetSettings">設定を最初に戻す</button>
+      <div class="confirm" id="confirm" hidden>
+        <p id="confirmText"></p>
+        <div class="confirm-btns">
+          <button class="danger" id="cYes" type="button" data-t="yes">リセットする</button>
+          <button class="ghost" id="cNo" type="button" data-t="no">やめる</button>
+        </div>
+      </div>
+      <p class="note" id="resetDone" aria-live="polite"></p>
+    </div>
+    <button class="primary" id="setClose" type="button" data-t="close">とじる</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  const N=5, MAX=10;   // 一番大きい数字。10を3つそろえるとフィナーレで消える
+  const NOTES=[0,262,294,330,392,440,523,587,698];
+  const $=id=>document.getElementById(id);
+  const boardEl=$("board"), wrap=$("wrap");
+  let grid, cur, score, best=0, busy, over, maxSeen;
+  try{ best=+localStorage.getItem("stage-merge-best")||0 }catch(e){}
+
+  const cells=[];
+  for(let i=0;i<N*N;i++){
+    const b=document.createElement("button");
+    b.type="button"; b.className="cell"; b.id="c"+i; b.setAttribute("role","gridcell");
+    b.addEventListener("click",()=>place(i));
+    boardEl.appendChild(b); cells.push(b);
+  }
+
+  const tileHTML=l=>l?`<span class="tile">${l===10?'<span class="n10">10</span>':l}</span>`:"";
+  // 「つぎ」に出る数字：盤面の最高の数字より1つ小さいところまで出る（最初は1と2、最大6まで）
+  // 小さい数字ほど出やすい：1が40、2が27、3が17、4が9、5が5、6が2 の割合
+  const WEIGHT=[0,40,27,17,9,5,2], NEXT_CAP=6;
+  function rand(){
+    const top=Math.max(2,Math.min(maxSeen-1,NEXT_CAP)); let sum=0;
+    for(let l=1;l<=top;l++) sum+=WEIGHT[l];
+    let r=Math.random()*sum; for(let l=1;l<=top;l++){ r-=WEIGHT[l]; if(r<0) return l }
+    return 1;
+  }
+
+  // ---- 効果音（ファイルなし、その場で音を合成） ----
+  // 音の流れ：各音 → (そのまま ＋ ホールの響き) → 音量をならす → スピーカー
+  // ---- 設定（音・言語）。この端末にだけ覚えておく ----
+  const settings={sound:true, lang:/^ja/i.test(navigator.language||"ja")?"ja":"en"};
+  // ---- 言語 ----
+  const I18N={
+    ja:{help:"あそびかた", settings:"せってい", best:"ベスト", next:"つぎ", board:"5×5のマス", over:"おわり", retry:"もう1回",
+      data:"データ", restart:"今のゲームをやりなおす", resetSettings:"設定を最初に戻す", yes:"OK", no:"やめる",
+      confirmRestart:"今のゲームを最初からやりなおします。今のスコアは消えます（ベストスコアは残ります）。", confirmSettings:"音と言語を最初の状態に戻します。", doneSettings:"設定を最初に戻しました",
+      start:"スタート", menu:"メニュー", ok:"わかった", sound:"音", close:"とじる", lang:"言語", empty:"空きマス",
+      rules:["空いているマスをタップして、「つぎ」の数字を置く","同じ数字を<b>3つくっつける</b>と合体して、1つ大きい数字になる",
+        "<b>4つ</b>でボーナス：数字が2つアップ、点数2倍","<b>5つ以上</b>でスーパー：数字が3つアップ、点数3倍、周りのマスも消える","マスが全部埋まったら終わり"],
+      bonus:"ボーナス! +", super:"スーパー! +", pts:s=>`${s} 点`, newBest:"　ベスト更新！"},
+    en:{help:"How to play", settings:"Settings", best:"Best", next:"Next", board:"5×5 board", over:"Game over", retry:"Play again",
+      data:"Data", restart:"Restart this game", resetSettings:"Restore default settings", yes:"OK", no:"Cancel",
+      confirmRestart:"This game starts over from the beginning. Your current score will be lost (your best score stays).", confirmSettings:"Sound and language will go back to their defaults.", doneSettings:"Settings restored",
+      start:"Start", menu:"Menu", ok:"Got it", sound:"Sound", close:"Close", lang:"Language", empty:"Empty square",
+      rules:["Tap an empty square to place the <b>Next</b> number","Connect <b>3 of the same</b> number and they merge into the next number up",
+        "<b>4 at once</b>: Bonus! Jumps up 2, double points","<b>5 or more</b>: Super! Jumps up 3, triple points, and clears the squares around it","The game ends when the board is full"],
+      bonus:"Bonus! +", super:"Super! +", pts:s=>`${s} pts`, newBest:"  New best!"}
+  };
+  const T=()=>I18N[settings.lang]||I18N.ja;
+  try{ Object.assign(settings, JSON.parse(localStorage.getItem("stage-merge-settings")||"{}")) }catch(e){}
+  function saveSettings(){ try{ localStorage.setItem("stage-merge-settings",JSON.stringify(settings)) }catch(e){} }
+
+  let ac, bus, verb;
+  function audio(){
+    if(!settings.sound) throw 0;   // 音オフなら鳴らさない（呼び出し側の try で止まる）
+    if(!ac){
+      ac=new (window.AudioContext||window.webkitAudioContext)();
+      const comp=ac.createDynamicsCompressor();
+      comp.threshold.value=-18; comp.ratio.value=4; comp.attack.value=.003; comp.release.value=.25;
+      const out=ac.createGain(); out.gain.value=.8;
+      comp.connect(out).connect(ac.destination);
+      bus=ac.createGain(); bus.connect(comp);
+      // 響き：だんだん消えるノイズで部屋の残響をつくる
+      const len=Math.floor(ac.sampleRate*2.2), ir=ac.createBuffer(2,len,ac.sampleRate);
+      for(let ch=0;ch<2;ch++){ const d=ir.getChannelData(ch); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.2) }
+      const conv=ac.createConvolver(); conv.buffer=ir;
+      const wet=ac.createGain(); wet.gain.value=.32;
+      verb=ac.createGain(); verb.connect(conv); conv.connect(wet).connect(comp);
+    }
+    if(ac.state==="suspended") ac.resume();
+    return ac;
+  }
+  function out(node,send=.6){ node.connect(bus); const s=ac.createGain(); s.gain.value=send; node.connect(s).connect(verb) }
+
+  // ガラスのベル：少しずらした2つの音で厚みを出し、高い倍音でキラッとさせる
+  function bell(f,at=0,d=1.1,vol=.16){
+    try{
+      const a=audio(), t=a.currentTime+at;
+      const lp=a.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=7000;
+      const env=a.createGain();
+      env.gain.setValueAtTime(0,t); env.gain.linearRampToValueAtTime(vol,t+.006);
+      env.gain.exponentialRampToValueAtTime(.0001,t+d);
+      lp.connect(env); out(env);
+      [[1,-4,1],[1,4,1],[2,0,.28],[4.01,0,.07]].forEach(([m,cents,v])=>{
+        const o=a.createOscillator(), g=a.createGain();
+        o.type="sine"; o.frequency.value=f*m; o.detune.value=cents;
+        g.gain.setValueAtTime(v,t);
+        if(m>2) g.gain.exponentialRampToValueAtTime(.0001,t+.25);
+        o.connect(g).connect(lp); o.start(t); o.stop(t+d+.05);
+      });
+    }catch(e){}
+  }
+  // シャラン：高い音のノイズを一瞬
+  function sparkle(at=0,d=.35,vol=.07){
+    try{
+      const a=audio(), t=a.currentTime+at, len=Math.floor(a.sampleRate*d);
+      const buf=a.createBuffer(1,len,a.sampleRate), dt=buf.getChannelData(0);
+      for(let i=0;i<len;i++) dt[i]=Math.random()*2-1;
+      const src=a.createBufferSource(); src.buffer=buf;
+      const hp=a.createBiquadFilter(); hp.type="highpass"; hp.frequency.value=6500;
+      const g=a.createGain(); g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.0001,t+d);
+      src.connect(hp).connect(g); out(g,.9); src.start(t);
+    }catch(e){}
+  }
+  // やわらかい低音：合体の下支え
+  function pad(f,at=0,d=.9,vol=.12){
+    try{
+      const a=audio(), t=a.currentTime+at, o=a.createOscillator(), g=a.createGain();
+      o.type="sine"; o.frequency.value=f;
+      g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol,t+.04); g.gain.exponentialRampToValueAtTime(.0001,t+d);
+      o.connect(g); out(g,.3); o.start(t); o.stop(t+d+.05);
+    }catch(e){}
+  }
+  // ポコッ：置いたときの音（水滴っぽく）
+  function plop(){
+    try{
+      const a=audio(), t=a.currentTime, o=a.createOscillator(), g=a.createGain();
+      o.type="sine"; o.frequency.setValueAtTime(380,t); o.frequency.exponentialRampToValueAtTime(560,t+.05);
+      g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(.06,t+.006); g.gain.exponentialRampToValueAtTime(.0001,t+.1);
+      o.connect(g); out(g,.25); o.start(t); o.stop(t+.15);
+    }catch(e){}
+  }
+  // ドン：スーパーのときの低い音
+  function boom(){
+    try{
+      const a=audio(), t=a.currentTime, o=a.createOscillator(), g=a.createGain();
+      o.type="sine"; o.frequency.setValueAtTime(150,t); o.frequency.exponentialRampToValueAtTime(42,t+.4);
+      g.gain.setValueAtTime(.45,t); g.gain.exponentialRampToValueAtTime(.0001,t+.5);
+      o.connect(g); out(g,.4); o.start(t); o.stop(t+.55);
+    }catch(e){}
+  }
+  // ペンタトニック（ド・レ・ミ・ソ・ラ）：どの音を重ねてもきれいに響く
+  const PENT=[0,2,4,7,9];
+  const note=k=>{ k=Math.max(0,Math.min(k,14)); return 523.25*Math.pow(2,(12*Math.floor(k/5)+PENT[k%5])/12) };
+  function sfxMerge(l,chain,step){
+    const base=l-1+(chain-1)*2;
+    const root=note(base)/4;
+    if(step===1){ bell(note(base),0); bell(note(base+2),.06); pad(root); sparkle(.04,.25,.04) }
+    else if(step===2){ [0,2,4].forEach((k,n)=>bell(note(base+k),n*.065,1.3)); pad(root,0,1.2,.15); sparkle(.1,.45,.07) }
+    else { boom(); [0,2,4,5,7].forEach((k,n)=>bell(note(base+k),n*.055,1.6,.15)); pad(root,0,1.6,.18); sparkle(.12,.7,.09) }
+  }
+  function sfxFinale(){ [0,2,4,5,7,9,10].forEach((k,n)=>bell(note(k),n*.07,1.8,.15)); pad(note(0)/4,0,2,.18); sparkle(.2,1,.09) }
+  function sfxOver(){ [7,4,2,0].forEach((k,n)=>bell(note(k)/2,n*.2,1.4,.14)) }
+
+  function render(){
+    if(!grid) return;   // 盤面ができる前は描かない
+    cells.forEach((c,i)=>{
+      const l=grid[i];
+      if(c.dataset.l!==String(l||"")){ c.dataset.l=l||""; c.innerHTML=tileHTML(l) }
+      c.classList.toggle("filled",!!l);
+      c.setAttribute("aria-label", l?String(l):T().empty);
+    });
+    const m=$("cur"); m.dataset.l=cur; m.innerHTML=tileHTML(cur);
+    $("score").textContent=score; $("best").textContent=Math.max(best,score);
+  }
+  function anim(el,cls){ el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls) }
+  function floatText(i,text){
+    const wr=wrap.getBoundingClientRect(), r=cells[i].getBoundingClientRect();
+    const f=document.createElement("div"); f.className="float"; f.textContent=text;
+    f.style.left=(r.left-wr.left+r.width/2)+"px"; f.style.top=(r.top-wr.top+r.height/2)+"px";
+    wrap.appendChild(f); setTimeout(()=>f.remove(),800);
+  }
+  function group(i){
+    const l=grid[i], seen=new Set([i]), st=[i];
+    while(st.length){
+      const k=st.pop(), r=Math.floor(k/N), c=k%N;
+      [[r-1,c],[r+1,c],[r,c-1],[r,c+1]].forEach(([y,x])=>{
+        if(y<0||x<0||y>=N||x>=N) return;
+        const j=y*N+x;
+        if(!seen.has(j)&&grid[j]===l){ seen.add(j); st.push(j) }
+      });
+    }
+    return [...seen];
+  }
+
+  function around(i){
+    const r=Math.floor(i/N), c=i%N, out=[];
+    for(let y=r-1;y<=r+1;y++) for(let x=c-1;x<=c+1;x++){
+      if((y!==r||x!==c)&&y>=0&&x>=0&&y<N&&x<N) out.push(y*N+x);
+    }
+    return out;
+  }
+
+  // 5を中心に、光の輪が盤面全体に広がる。マスは輪が届いた順に光る
+  function ripple(i){
+    if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let layer=$("rippleLayer");
+    if(!layer){ layer=document.createElement("div"); layer.id="rippleLayer"; layer.className="ripple-layer"; wrap.appendChild(layer) }
+    const wr=wrap.getBoundingClientRect(), r=cells[i].getBoundingClientRect();
+    const cx=r.left-wr.left+r.width/2, cy=r.top-wr.top+r.height/2;
+    const far=Math.max(Math.hypot(cx,cy),Math.hypot(wr.width-cx,cy),Math.hypot(cx,wr.height-cy),Math.hypot(wr.width-cx,wr.height-cy));
+    [0,180].forEach((delay,k)=>{
+      const ring=document.createElement("div"); ring.className="ripple"+(k?" second":"");
+      ring.style.left=cx+"px"; ring.style.top=cy+"px";
+      ring.style.setProperty("--d",(far*2+80)+"px");
+      ring.style.animationDelay=delay+"ms";
+      layer.appendChild(ring); setTimeout(()=>ring.remove(),1300+delay);
+    });
+    const r0=Math.floor(i/N), c0=i%N, cellPx=r.width+8;
+    cells.forEach((c,j)=>{
+      if(j===i) return;
+      const d=Math.hypot(Math.floor(j/N)-r0, j%N-c0);
+      c.classList.remove("wave"); void c.offsetWidth;
+      c.style.animationDelay=Math.round(d*cellPx/far*420)+"ms";
+      c.classList.add("wave");
+      setTimeout(()=>{ c.classList.remove("wave"); c.style.animationDelay="" },1500);
+    });
+    sparkle(.05,.9,.06);
+  }
+
+  function place(i){
+    if(busy||over||grid[i]) return;
+    grid[i]=cur; cur=rand(); busy=true;
+    plop(); render(); anim(cells[i],"pop");
+    setTimeout(()=>resolve(i,1),140);
+  }
+  function resolve(i,chain){
+    const l=grid[i], g=group(i);
+    if(g.length<3){ busy=false; render(); checkOver(); return }
+    // 3つ：+1　4つ：ボーナス（+2、点2倍）　5つ以上：スーパー（+3、点3倍、周りのマスも消える）
+    const size=g.length, step=size>=5?3:size>=4?2:1;
+    const blast=size>=5?around(i).filter(j=>grid[j]&&!g.includes(j)):[];
+    const gain=l*size*10*chain*step+blast.length*20; score+=gain;
+    const gone=g.filter(j=>j!==i).concat(blast);
+    gone.forEach(j=>cells[j].classList.add("vanish"));
+    floatText(i,(step===3?T().super:step===2?T().bonus:"+")+gain);
+    sfxMerge(l,chain,step);
+    if(step>1) anim(wrap,"shake");
+    setTimeout(()=>{
+      gone.forEach(j=>{ grid[j]=0; cells[j].classList.remove("vanish") });
+      const nl=l+step;
+      if(nl>MAX){ grid[i]=0; score+=1000; sfxFinale() } else { grid[i]=nl; maxSeen=Math.max(maxSeen,nl) }
+      render();
+      if(grid[i]===5) ripple(i);   // 5ができたら光の波紋
+      if(grid[i]){ anim(cells[i],"pop"); setTimeout(()=>resolve(i,chain+1),260) }
+      else { busy=false; checkOver() }
+    },230);
+  }
+  function checkOver(){
+    if(!grid.every(v=>v)) return;
+    over=true;
+    const isBest=score>best;
+    if(isBest){ best=score; try{ localStorage.setItem("stage-merge-best",best) }catch(e){} }
+    lastOver={score,isBest}; overLine();
+    $("over").hidden=false; render(); sfxOver();
+  }
+  function start(){
+    grid=Array(N*N).fill(0); score=0; busy=false; over=false; maxSeen=1;
+    grid[6]=1; grid[7]=1;   // 最初の1手で合体を体験できるように
+    cur=1;
+    $("over").hidden=true; render();
+  }
+  $("retry").addEventListener("click",start);
+  const help=$("help");
+  let opener=null;   // 閉じたら、開いたボタンにフォーカスを戻す
+  const openHelp=()=>{ opener=document.activeElement; help.hidden=false; $("helpClose").focus() };
+  const closeHelp=()=>{ help.hidden=true; opener&&opener.focus&&opener.focus() };
+  $("helpBtn").addEventListener("click",openHelp);
+  $("helpClose").addEventListener("click",closeHelp);
+  help.addEventListener("click",e=>{ if(e.target===help) closeHelp() });
+  document.addEventListener("keydown",e=>{
+    if(e.key!=="Escape") return;
+    if(!help.hidden) closeHelp();
+    if(!setM.hidden) closeSet();
+  });
+
+  const setM=$("settings");
+  const openSet=()=>{ opener=document.activeElement; setM.hidden=false; $("setClose").focus() };
+  const closeSet=()=>{ setM.hidden=true; opener&&opener.focus&&opener.focus() };
+
+  // メニュー画面
+  const menu=$("menu");
+  function showMenu(){ $("menuBest").textContent=best; menu.hidden=false; $("mStart").focus() }
+  $("mStart").addEventListener("click",()=>{ menu.hidden=true; plop() });
+  $("mSet").addEventListener("click",openSet);
+  $("mHelp").addEventListener("click",openHelp);
+  $("toMenu").addEventListener("click",()=>{ start(); showMenu() });
+  $("menuBest").textContent=best;
+  function syncToggles(){
+    $("tSound").setAttribute("aria-checked",settings.sound);
+  }
+  $("setBtn").addEventListener("click",openSet);
+  $("setClose").addEventListener("click",closeSet);
+  setM.addEventListener("click",e=>{ if(e.target===setM) closeSet() });
+  $("tSound").addEventListener("click",()=>{ settings.sound=!settings.sound; saveSettings(); syncToggles(); plop() });
+  syncToggles();
+
+  // 言語の切り替え
+  let lastOver=null;
+  function overLine(){ if(lastOver) $("overText").textContent=T().pts(lastOver.score)+(lastOver.isBest?T().newBest:"") }
+  function applyLang(){
+    const t=T();
+    document.documentElement.lang=settings.lang;
+    document.querySelectorAll("[data-t]").forEach(el=>{ el.textContent=t[el.dataset.t] });
+    document.querySelectorAll("[data-ta]").forEach(el=>{ el.setAttribute("aria-label",t[el.dataset.ta]) });
+    $("rules").innerHTML=t.rules.map(r=>`<li>${r}</li>`).join("");
+    document.querySelectorAll(".lang-btn").forEach(b=>b.setAttribute("aria-pressed",b.dataset.lang===settings.lang));
+    overLine(); render();
+  }
+  document.querySelectorAll(".lang-btn").forEach(b=>b.addEventListener("click",()=>{
+    settings.lang=b.dataset.lang; saveSettings(); applyLang();
+  }));
+  applyLang();
+
+  // リセット（押すと確認が出て、「リセットする」で実行）
+  let pending=null;
+  function askReset(kind){
+    pending=kind; $("resetDone").textContent="";
+    $("confirmText").textContent=kind==="restart"?T().confirmRestart:T().confirmSettings;
+    $("confirm").hidden=false; $("cNo").focus();
+  }
+  $("rGame").addEventListener("click",()=>askReset("restart"));
+  $("rSet").addEventListener("click",()=>askReset("settings"));
+  $("cNo").addEventListener("click",()=>{ pending=null; $("confirm").hidden=true });
+  $("cYes").addEventListener("click",()=>{
+    if(pending==="restart"){
+      // 盤面とスコアを最初に戻して、設定を閉じてすぐ遊べるようにする
+      pending=null; $("confirm").hidden=true;
+      start(); setM.hidden=true; menu.hidden=true;
+      return;
+    }else if(pending==="settings"){
+      settings.sound=true; settings.lang=/^ja/i.test(navigator.language||"ja")?"ja":"en";
+      saveSettings(); syncToggles(); applyLang();
+      $("resetDone").textContent=T().doneSettings;
+    }
+    pending=null; $("confirm").hidden=true;
+  });
+  // 設定を閉じたら確認も閉じる
+  $("setClose").addEventListener("click",()=>{ pending=null; $("confirm").hidden=true; $("resetDone").textContent="" });
+  start();
+})();
+</script>
+
+</body>
+</html>
