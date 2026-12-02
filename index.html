@@ -112,6 +112,11 @@ body{
 }
 .vanish .tile{transform:scale(.2); opacity:0}
 .pop .tile{animation:pop .32s ease}
+/* 10ができたら：10が光ってふくらむ → 盤面のブロックが10から近い順に光って消える */
+.charge .tile{animation:charge .8s ease-in both; z-index:2}
+@keyframes charge{0%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.15);filter:brightness(1.8)}80%{transform:scale(1.1);filter:brightness(2.4)}100%{transform:scale(1.35);filter:brightness(3.5)}}
+.burst .tile{animation:burst .5s ease-out var(--bd,0ms) both}
+@keyframes burst{0%{transform:scale(1);opacity:1;filter:brightness(1)}35%{transform:scale(1.25);opacity:1;filter:brightness(2.6)}100%{transform:scale(.1);opacity:0;filter:brightness(3)}}
 @keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
 [data-l="1"]{--c:var(--l1)} [data-l="2"]{--c:var(--l2)} [data-l="3"]{--c:var(--l3)} [data-l="4"]{--c:var(--l4)}
 [data-l="5"]{--c:var(--l5)} [data-l="6"]{--c:var(--l6)} [data-l="7"]{--c:var(--l7)} [data-l="8"]{--c:var(--l8)}
@@ -206,6 +211,7 @@ body{
       <li>同じ数字を<b>3つくっつける</b>（ななめは<b>一直線</b>ならOK）と合体して、1つ大きい数字になる</li>
       <li><b>4つ</b>でボーナス：数字が2つアップ、点数2倍</li>
       <li><b>5つ以上</b>でスーパー：数字が3つアップ、点数3倍、周りのマスも消える</li>
+      <li><b>10</b>ができると光って爆発！ ブロックが全部消える（スコアはそのまま）</li>
       <li>マスが全部埋まったら終わり</li>
     </ul>
     <button class="primary" id="helpClose" type="button" data-t="ok">わかった</button>
@@ -244,7 +250,7 @@ body{
 
 <script>
 (function(){
-  const N=5, MAX=10;   // 一番大きい数字。10を3つそろえるとフィナーレで消える
+  const N=5, MAX=10;   // 一番大きい数字。10ができると光って爆発し、盤面のブロックが全部消える（スコアはそのまま）
   const NOTES=[0,262,294,330,392,440,523,587,698];
   const $=id=>document.getElementById(id);
   const boardEl=$("board"), wrap=$("wrap");
@@ -287,14 +293,14 @@ body{
       confirmRestart:"今のゲームを最初からやりなおします。今のスコアは消えます（ベストスコアは残ります）。", confirmSettings:"音と言語を最初の状態に戻します。", doneSettings:"設定を最初に戻しました",
       start:"スタート", menu:"メニュー", ok:"わかった", sound:"音", close:"とじる", lang:"言語", empty:"空きマス",
       rules:["空いているマスをタップして、「つぎ」の数字を置く","同じ数字を<b>3つくっつける</b>（ななめは<b>一直線</b>ならOK）と合体して、1つ大きい数字になる",
-        "<b>4つ</b>でボーナス：数字が2つアップ、点数2倍","<b>5つ以上</b>でスーパー：数字が3つアップ、点数3倍、周りのマスも消える","マスが全部埋まったら終わり"],
+        "<b>4つ</b>でボーナス：数字が2つアップ、点数2倍","<b>5つ以上</b>でスーパー：数字が3つアップ、点数3倍、周りのマスも消える","<b>10</b>ができると光って爆発！ ブロックが全部消える（スコアはそのまま）","マスが全部埋まったら終わり"],
       bonus:"ボーナス! +", super:"スーパー! +", pts:s=>`${s} 点`, newBest:"　ベスト更新！"},
     en:{help:"How to play", settings:"Settings", best:"Best", next:"Next", board:"5×5 board", over:"Game over", retry:"Play again",
       data:"Data", restart:"Restart this game", resetSettings:"Restore default settings", yes:"OK", no:"Cancel",
       confirmRestart:"This game starts over from the beginning. Your current score will be lost (your best score stays).", confirmSettings:"Sound and language will go back to their defaults.", doneSettings:"Settings restored",
       start:"Start", menu:"Menu", ok:"Got it", sound:"Sound", close:"Close", lang:"Language", empty:"Empty square",
       rules:["Tap an empty square to place the <b>Next</b> number","Connect <b>3 of the same</b> number (diagonals count only in a straight line) and they merge into the next number up",
-        "<b>4 at once</b>: Bonus! Jumps up 2, double points","<b>5 or more</b>: Super! Jumps up 3, triple points, and clears the squares around it","The game ends when the board is full"],
+        "<b>4 at once</b>: Bonus! Jumps up 2, double points","<b>5 or more</b>: Super! Jumps up 3, triple points, and clears the squares around it","Make a <b>10</b> and it explodes, clearing every block (your score stays)","The game ends when the board is full"],
       bonus:"Bonus! +", super:"Super! +", pts:s=>`${s} pts`, newBest:"  New best!"}
   };
   const T=()=>I18N[settings.lang]||I18N.ja;
@@ -539,13 +545,33 @@ body{
     if(step>1) anim(wrap,"shake");
     setTimeout(()=>{
       gone.forEach(j=>{ grid[j]=0; cells[j].classList.remove("vanish") });
-      const nl=l+step;
-      if(nl>MAX){ grid[i]=0; score+=1000; sfxFinale() } else { grid[i]=nl; maxSeen=Math.max(maxSeen,nl) }
+      const nl=Math.min(l+step,MAX);   // 10より上にはならない
+      grid[i]=nl; maxSeen=Math.max(maxSeen,nl);
+      if(nl===MAX){ render(); ripple(i,MAX); explode(i); return }   // 10ができたら光って爆発
       render();
       if(grid[i]>=5) ripple(i,grid[i]);   // 5以上ができたら光の波紋（大きい数字ほど派手）
       if(grid[i]){ anim(cells[i],"pop"); setTimeout(()=>resolve(i,chain+1),260) }
       else { busy=false; checkOver() }
     },230);
+  }
+  // 10が光ってふくらんだあと爆発し、盤面のブロックを全部消す。スコアはそのまま
+  function explode(i){
+    const c0=cells[i]; c0.classList.add("charge");
+    setTimeout(()=>{
+      c0.classList.remove("charge");
+      sfxFinale(); anim(wrap,"shake-big");
+      const r0=Math.floor(i/N), k0=i%N;
+      cells.forEach((c,j)=>{
+        if(!grid[j]) return;
+        const d=Math.hypot(Math.floor(j/N)-r0, j%N-k0);
+        c.style.setProperty("--bd",Math.round(d*70)+"ms"); c.classList.add("burst");
+      });
+      setTimeout(()=>{
+        grid.fill(0);
+        cells.forEach(c=>{ c.classList.remove("burst"); c.style.removeProperty("--bd") });
+        render(); busy=false;
+      },950);
+    },800);
   }
   function checkOver(){
     if(!grid.every(v=>v)) return;
