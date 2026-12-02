@@ -263,11 +263,17 @@ body{
   // 「つぎ」に出る数字：盤面の最高の数字より1つ小さいところまで出る（最初は1と2、最大6まで）
   // 小さい数字ほど出やすい：1が40、2が27、3が17、4が9、5が5、6が2 の割合（ななめは一直線のときだけなので、もとの出方に戻した）
   const WEIGHT=[0,40,27,17,9,5,2], NEXT_CAP=6;
+  // 同じ数字が3回続いたら、次はその数字を出さない（1がずっと続くのを防ぐ）
+  const RUN_CAP=3; let lastNext=0, runNext=0;
   function rand(){
-    const top=Math.max(2,Math.min(maxSeen-1,NEXT_CAP)); let sum=0;
-    for(let l=1;l<=top;l++) sum+=WEIGHT[l];
-    let r=Math.random()*sum; for(let l=1;l<=top;l++){ r-=WEIGHT[l]; if(r<0) return l }
-    return 1;
+    const top=Math.max(2,Math.min(maxSeen-1,NEXT_CAP));
+    const ban=runNext>=RUN_CAP?lastNext:0;
+    const w=l=>l===ban?0:WEIGHT[l];
+    let sum=0; for(let l=1;l<=top;l++) sum+=w(l);
+    let r=Math.random()*sum, pick=ban===1?2:1;
+    for(let l=1;l<=top;l++){ r-=w(l); if(r<0){ pick=l; break } }
+    runNext=pick===lastNext?runNext+1:1; lastNext=pick;
+    return pick;
   }
 
   // ---- 効果音（ファイルなし、その場で音を合成） ----
@@ -550,7 +556,7 @@ body{
     $("over").hidden=false; render(); sfxOver();
   }
   function start(){
-    grid=Array(N*N).fill(0); score=0; busy=false; over=false; maxSeen=1;
+    grid=Array(N*N).fill(0); score=0; busy=false; over=false; maxSeen=1; lastNext=1; runNext=1;   // 最初の「つぎ」は1
     grid[6]=1; grid[7]=1;   // 最初の1手で合体を体験できるように
     cur=1;
     $("over").hidden=true; render();
