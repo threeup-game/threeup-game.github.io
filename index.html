@@ -115,8 +115,22 @@ body{
 /* 10ができたら：10が光ってふくらむ → 盤面のブロックが10から近い順に光って消える */
 .charge .tile{animation:charge .8s ease-in both; z-index:2}
 @keyframes charge{0%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.15);filter:brightness(1.8)}80%{transform:scale(1.1);filter:brightness(2.4)}100%{transform:scale(1.35);filter:brightness(3.5)}}
-.burst .tile{animation:burst .5s ease-out var(--bd,0ms) both}
-@keyframes burst{0%{transform:scale(1);opacity:1;filter:brightness(1)}35%{transform:scale(1.25);opacity:1;filter:brightness(2.6)}100%{transform:scale(.1);opacity:0;filter:brightness(3)}}
+.burst .tile{animation:burst .22s ease-out var(--bd,0ms) both}
+@keyframes burst{0%{transform:scale(1);opacity:1;filter:brightness(1)}50%{transform:scale(1.18);opacity:1;filter:brightness(3.2)}100%{transform:scale(.5);opacity:0;filter:brightness(4)}}
+/* 爆発：盤面全体の白い閃光、太い衝撃波、ブロックの破片 */
+.boom-flash{position:absolute; inset:0; border-radius:20px; pointer-events:none; z-index:6;
+  background:radial-gradient(circle at var(--fx) var(--fy), #fff 0%, rgba(255,255,255,.95) 30%, rgba(255,236,190,.55) 60%, rgba(255,255,255,.15) 100%);
+  animation:boomFlash .9s ease-out both}
+@keyframes boomFlash{0%{opacity:0}8%{opacity:1}30%{opacity:.85}100%{opacity:0}}
+.shock{position:absolute; width:0; height:0; border-radius:50%; border:10px solid #fff; transform:translate(-50%,-50%); pointer-events:none; z-index:5;
+  box-shadow:0 0 40px 12px rgba(255,255,255,.85), inset 0 0 24px 6px rgba(255,240,200,.8); animation:shock .55s ease-out var(--sd,0ms) forwards}
+@keyframes shock{0%{opacity:1}100%{width:var(--d); height:var(--d); border-width:1px; opacity:0}}
+.shard{position:absolute; width:var(--s); height:var(--s); background:var(--c); border-radius:3px; pointer-events:none; z-index:5;
+  box-shadow:0 0 10px var(--c), inset 0 0 0 1px rgba(255,255,255,.7); transform:translate(-50%,-50%);
+  animation:shard .85s cubic-bezier(.12,.75,.3,1) var(--sd,0ms) both}
+@keyframes shard{0%{transform:translate(-50%,-50%) rotate(0) scale(1); opacity:1; filter:brightness(2.5)}
+  100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--rot)) scale(.35); opacity:0; filter:brightness(1)}}
+.boom-layer{position:absolute; inset:-60px; pointer-events:none; z-index:7; overflow:visible}
 @keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
 [data-l="1"]{--c:var(--l1)} [data-l="2"]{--c:var(--l2)} [data-l="3"]{--c:var(--l3)} [data-l="4"]{--c:var(--l4)}
 [data-l="5"]{--c:var(--l5)} [data-l="6"]{--c:var(--l6)} [data-l="7"]{--c:var(--l7)} [data-l="8"]{--c:var(--l8)}
@@ -559,12 +573,45 @@ body{
     const c0=cells[i]; c0.classList.add("charge");
     setTimeout(()=>{
       c0.classList.remove("charge");
-      sfxFinale(); anim(wrap,"shake-big");
+      sfxFinale(); boom(); anim(wrap,"shake-big"); setTimeout(()=>anim(wrap,"shake-big"),380);
+      const wr=wrap.getBoundingClientRect(), rc=cells[i].getBoundingClientRect();
+      const cx=rc.left-wr.left+rc.width/2, cy=rc.top-wr.top+rc.height/2;
+      const far=Math.hypot(wr.width,wr.height)*2.2;
+      // 盤面全体が白く光る
+      const fl=document.createElement("div"); fl.className="boom-flash";
+      fl.style.setProperty("--fx",cx+"px"); fl.style.setProperty("--fy",cy+"px");
+      wrap.appendChild(fl); setTimeout(()=>fl.remove(),1000);
+      // 盤面の外まで飛ぶ破片と衝撃波のための層
+      const bl=document.createElement("div"); bl.className="boom-layer"; wrap.appendChild(bl);
+      setTimeout(()=>bl.remove(),1700);
+      const ox=cx+60, oy=cy+60;
+      [0,140].forEach((sd,k)=>{
+        const s=document.createElement("div"); s.className="shock";
+        s.style.left=ox+"px"; s.style.top=oy+"px"; s.style.setProperty("--d",(far*(k?1:.8))+"px"); s.style.setProperty("--sd",sd+"ms");
+        bl.appendChild(s);
+      });
+      // ブロックは10から近い順に光って砕け、破片が外へ飛び散る
       const r0=Math.floor(i/N), k0=i%N;
       cells.forEach((c,j)=>{
         if(!grid[j]) return;
-        const d=Math.hypot(Math.floor(j/N)-r0, j%N-k0);
-        c.style.setProperty("--bd",Math.round(d*70)+"ms"); c.classList.add("burst");
+        const d=Math.hypot(Math.floor(j/N)-r0, j%N-k0), delay=Math.round(d*60);
+        c.style.setProperty("--bd",delay+"ms"); c.classList.add("burst");
+        const r=c.getBoundingClientRect(), bx=r.left-wr.left+r.width/2+60, by=r.top-wr.top+r.height/2+60;
+        const col=getComputedStyle(c).getPropertyValue("--c")||"#fff";
+        const base=j===i?Math.random()*6.28:Math.atan2(by-oy,bx-ox);
+        const many=j===i?16:9;
+        for(let n=0;n<many;n++){
+          const a=j===i?n/many*6.28:base+(Math.random()-.5)*1.6;
+          const dist=(j===i?140:90)+Math.random()*170;
+          const p=document.createElement("div"); p.className="shard";
+          p.style.left=(bx+(Math.random()-.5)*r.width*.6)+"px"; p.style.top=(by+(Math.random()-.5)*r.height*.6)+"px";
+          p.style.setProperty("--c",col.trim()||"#fff");
+          p.style.setProperty("--s",(5+Math.random()*12)+"px");
+          p.style.setProperty("--dx",Math.cos(a)*dist+"px"); p.style.setProperty("--dy",Math.sin(a)*dist+"px");
+          p.style.setProperty("--rot",((Math.random()-.5)*900)+"deg");
+          p.style.setProperty("--sd",(delay+Math.random()*60)+"ms");
+          bl.appendChild(p);
+        }
       });
       setTimeout(()=>{
         grid.fill(0);
