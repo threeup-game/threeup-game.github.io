@@ -203,7 +203,7 @@ body{
     <h2 id="helpTitle" data-t="help">あそびかた</h2>
     <ul id="rules">
       <li>空いているマスをタップして、「つぎ」の数字を置く</li>
-      <li>同じ数字を<b>3つくっつける</b>と合体して、1つ大きい数字になる</li>
+      <li>同じ数字を<b>3つくっつける</b>（ななめもOK）と合体して、1つ大きい数字になる</li>
       <li><b>4つ</b>でボーナス：数字が2つアップ、点数2倍</li>
       <li><b>5つ以上</b>でスーパー：数字が3つアップ、点数3倍、周りのマスも消える</li>
       <li>マスが全部埋まったら終わり</li>
@@ -260,9 +260,9 @@ body{
   }
 
   const tileHTML=l=>l?`<span class="tile"><span class="n${l===10?' n10':''}">${l}</span></span>`:"";
-  // 「つぎ」に出る数字：盤面の最高の数字より1つ小さいところまで出る（最初は1と2、最大6まで）
-  // 小さい数字ほど出やすい：1が40、2が27、3が17、4が9、5が5、6が2 の割合
-  const WEIGHT=[0,40,27,17,9,5,2], NEXT_CAP=6;
+  // 「つぎ」に出る数字：盤面の最高の数字より1つ小さいところまで出る（最初は1と2、最大8まで）
+  // 小さい数字ほど出やすい：1が26、2が22、3が18、4が13、5が9、6が6、7が4、8が2 の割合（ななめもつながるので、少しばらけさせて難しさを保つ）
+  const WEIGHT=[0,26,22,18,13,9,6,4,2], NEXT_CAP=8;
   function rand(){
     const top=Math.max(2,Math.min(maxSeen-1,NEXT_CAP)); let sum=0;
     for(let l=1;l<=top;l++) sum+=WEIGHT[l];
@@ -280,14 +280,14 @@ body{
       data:"データ", restart:"今のゲームをやりなおす", resetSettings:"設定を最初に戻す", yes:"OK", no:"やめる",
       confirmRestart:"今のゲームを最初からやりなおします。今のスコアは消えます（ベストスコアは残ります）。", confirmSettings:"音と言語を最初の状態に戻します。", doneSettings:"設定を最初に戻しました",
       start:"スタート", menu:"メニュー", ok:"わかった", sound:"音", close:"とじる", lang:"言語", empty:"空きマス",
-      rules:["空いているマスをタップして、「つぎ」の数字を置く","同じ数字を<b>3つくっつける</b>と合体して、1つ大きい数字になる",
+      rules:["空いているマスをタップして、「つぎ」の数字を置く","同じ数字を<b>3つくっつける</b>（ななめもOK）と合体して、1つ大きい数字になる",
         "<b>4つ</b>でボーナス：数字が2つアップ、点数2倍","<b>5つ以上</b>でスーパー：数字が3つアップ、点数3倍、周りのマスも消える","マスが全部埋まったら終わり"],
       bonus:"ボーナス! +", super:"スーパー! +", pts:s=>`${s} 点`, newBest:"　ベスト更新！"},
     en:{help:"How to play", settings:"Settings", best:"Best", next:"Next", board:"5×5 board", over:"Game over", retry:"Play again",
       data:"Data", restart:"Restart this game", resetSettings:"Restore default settings", yes:"OK", no:"Cancel",
       confirmRestart:"This game starts over from the beginning. Your current score will be lost (your best score stays).", confirmSettings:"Sound and language will go back to their defaults.", doneSettings:"Settings restored",
       start:"Start", menu:"Menu", ok:"Got it", sound:"Sound", close:"Close", lang:"Language", empty:"Empty square",
-      rules:["Tap an empty square to place the <b>Next</b> number","Connect <b>3 of the same</b> number and they merge into the next number up",
+      rules:["Tap an empty square to place the <b>Next</b> number","Connect <b>3 of the same</b> number (diagonals count too) and they merge into the next number up",
         "<b>4 at once</b>: Bonus! Jumps up 2, double points","<b>5 or more</b>: Super! Jumps up 3, triple points, and clears the squares around it","The game ends when the board is full"],
       bonus:"Bonus! +", super:"Super! +", pts:s=>`${s} pts`, newBest:"  New best!"}
   };
@@ -428,7 +428,7 @@ body{
     const l=grid[i], seen=new Set([i]), st=[i];
     while(st.length){
       const k=st.pop(), r=Math.floor(k/N), c=k%N;
-      [[r-1,c],[r+1,c],[r,c-1],[r,c+1]].forEach(([y,x])=>{
+      [[r-1,c],[r+1,c],[r,c-1],[r,c+1],[r-1,c-1],[r-1,c+1],[r+1,c-1],[r+1,c+1]].forEach(([y,x])=>{
         if(y<0||x<0||y>=N||x>=N) return;
         const j=y*N+x;
         if(!seen.has(j)&&grid[j]===l){ seen.add(j); st.push(j) }
