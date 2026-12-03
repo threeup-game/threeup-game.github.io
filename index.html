@@ -28,7 +28,7 @@
 html,body{height:100%}
 [hidden]{display:none!important}
 body{
-  background:radial-gradient(120% 70% at 50% -10%, #3B2E7A 0%, var(--stage) 55%), var(--stage);
+  background:radial-gradient(120% 70% at 50% -10%, var(--glow,#3B2E7A) 0%, var(--stage) 55%), var(--stage);
   color:var(--ink); font-family:var(--body); font-weight:500;
   padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px));
   padding-block:16px; box-sizing:border-box; overflow-x:hidden;
@@ -113,25 +113,35 @@ body{
 .vanish .tile{transform:scale(.2); opacity:0}
 .pop .tile{animation:pop .32s ease}
 /* 10ができたら：10が光ってふくらむ → 盤面のブロックが10から近い順に光って消える */
-.charge .tile{animation:charge .8s ease-in both; z-index:2}
+.charge .tile{animation:charge .9s ease-in both; z-index:2}
 @keyframes charge{0%{transform:scale(1);filter:brightness(1)}50%{transform:scale(1.15);filter:brightness(1.8)}80%{transform:scale(1.1);filter:brightness(2.4)}100%{transform:scale(1.35);filter:brightness(3.5)}}
-.burst .tile{animation:burst .22s ease-out var(--bd,0ms) both}
-@keyframes burst{0%{transform:scale(1);opacity:1;filter:brightness(1)}50%{transform:scale(1.18);opacity:1;filter:brightness(3.2)}100%{transform:scale(.5);opacity:0;filter:brightness(4)}}
-/* 爆発：盤面全体の白い閃光、太い衝撃波、ブロックの破片 */
+.cell.burst .tile{animation:burst .28s ease-out var(--bd,0ms) both}
+@keyframes burst{0%{opacity:1;filter:brightness(1);transform:scale(1)}45%{opacity:1;filter:brightness(4);transform:scale(1.18)}100%{opacity:0;filter:brightness(4);transform:scale(1.25)}}
+/* 爆発の前：盤面のブロックがガタガタふるえて光りだす */
+.cell.crack .tile{animation:crack .09s linear infinite}
+@keyframes crack{0%{transform:translate(1.5px,-1px) rotate(1.5deg);filter:brightness(1.5)}50%{transform:translate(-1.5px,1px) rotate(-1.5deg);filter:brightness(2)}100%{transform:translate(1px,1px) rotate(1deg);filter:brightness(1.5)}}
+/* 爆発：白い閃光、太い衝撃波、ブロックが4つのかけらに割れて飛び散る */
 .boom-flash{position:absolute; inset:0; border-radius:20px; pointer-events:none; z-index:6;
-  background:radial-gradient(circle at var(--fx) var(--fy), #fff 0%, rgba(255,255,255,.95) 30%, rgba(255,236,190,.55) 60%, rgba(255,255,255,.15) 100%);
-  animation:boomFlash .9s ease-out both}
-@keyframes boomFlash{0%{opacity:0}8%{opacity:1}30%{opacity:.85}100%{opacity:0}}
-.shock{position:absolute; width:0; height:0; border-radius:50%; border:10px solid #fff; transform:translate(-50%,-50%); pointer-events:none; z-index:5;
-  box-shadow:0 0 40px 12px rgba(255,255,255,.85), inset 0 0 24px 6px rgba(255,240,200,.8); animation:shock .55s ease-out var(--sd,0ms) forwards}
-@keyframes shock{0%{opacity:1}100%{width:var(--d); height:var(--d); border-width:1px; opacity:0}}
-.shard{position:absolute; width:var(--s); height:var(--s); background:var(--c); border-radius:3px; pointer-events:none; z-index:5;
-  box-shadow:0 0 10px var(--c), inset 0 0 0 1px rgba(255,255,255,.7); transform:translate(-50%,-50%);
-  animation:shard .85s cubic-bezier(.12,.75,.3,1) var(--sd,0ms) both}
-@keyframes shard{0%{transform:translate(-50%,-50%) rotate(0) scale(1); opacity:1; filter:brightness(2.5)}
-  100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) rotate(var(--rot)) scale(.35); opacity:0; filter:brightness(1)}}
-.boom-layer{position:absolute; inset:-60px; pointer-events:none; z-index:7; overflow:visible}
-@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
+  background:radial-gradient(circle at var(--fx) var(--fy), #fff 0%, rgba(255,255,255,.9) 18%, rgba(255,236,190,.35) 45%, rgba(255,255,255,0) 75%);
+  animation:boomFlash .55s ease-out both}
+@keyframes boomFlash{0%{opacity:0}10%{opacity:1}100%{opacity:0}}
+.shock{position:absolute; width:0; height:0; border-radius:50%; border:12px solid #fff; transform:translate(-50%,-50%); pointer-events:none; z-index:8;
+  box-shadow:0 0 40px 14px rgba(255,255,255,.85), inset 0 0 24px 8px rgba(255,240,200,.8); animation:shock var(--sl,.9s) linear var(--sd,0ms) forwards}
+@keyframes shock{0%{opacity:1}85%{opacity:.8}100%{width:var(--d); height:var(--d); border-width:2px; opacity:0}}
+.chunk{position:absolute; width:var(--w); height:var(--w); border-radius:7px; pointer-events:none; z-index:7;
+  background:linear-gradient(135deg,rgba(255,255,255,.55),transparent 45%),var(--c);
+  box-shadow:0 0 14px var(--c), inset 0 0 0 1.5px rgba(255,255,255,.75);
+  opacity:0; animation:chunk 1.15s linear var(--sd,0ms) forwards}
+@keyframes chunk{
+  0%{transform:translate(0,0) rotate(0); opacity:1; filter:brightness(2.4)}
+  20%{transform:translate(calc(var(--dx)*.42),calc(var(--dy)*.42 - 46px)) rotate(calc(var(--rot)*.25)); opacity:1; filter:brightness(1.3)}
+  45%{transform:translate(calc(var(--dx)*.7),calc(var(--dy)*.7 - 38px)) rotate(calc(var(--rot)*.5)); opacity:1; filter:brightness(1)}
+  75%{transform:translate(calc(var(--dx)*.9),calc(var(--dy)*.9 + 60px)) rotate(calc(var(--rot)*.8)); opacity:.9}
+  100%{transform:translate(var(--dx),calc(var(--dy) + 220px)) rotate(var(--rot)); opacity:0}}
+.spark{position:absolute; width:var(--s); height:var(--s); border-radius:50%; background:#fff; pointer-events:none; z-index:8;
+  box-shadow:0 0 8px 2px var(--c); transform:translate(-50%,-50%); opacity:0; animation:spark .6s cubic-bezier(.1,.8,.3,1) var(--sd,0ms) forwards}
+@keyframes spark{0%{transform:translate(-50%,-50%) scale(1.4); opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.2); opacity:0}}
+.boom-layer{position:absolute; inset:-80px; pointer-events:none; z-index:7; overflow:visible}@keyframes pop{0%{transform:scale(.6)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
 [data-l="1"]{--c:var(--l1)} [data-l="2"]{--c:var(--l2)} [data-l="3"]{--c:var(--l3)} [data-l="4"]{--c:var(--l4)}
 [data-l="5"]{--c:var(--l5)} [data-l="6"]{--c:var(--l6)} [data-l="7"]{--c:var(--l7)} [data-l="8"]{--c:var(--l8)}
 [data-l="9"]{--c:var(--l9)} [data-l="10"]{--c:var(--l10)}
@@ -147,6 +157,74 @@ body{
 [data-l="10"] .tile{background:linear-gradient(135deg,rgba(255,201,214,.55),rgba(196,218,255,.45) 50%,rgba(221,201,255,.55));
   box-shadow:inset 0 0 0 2px rgba(255,255,255,.8), inset 0 10px 14px -8px #fff, 0 0 22px rgba(255,255,255,.5)}
 [data-l="10"] .n{text-shadow:0 0 10px #fff, 0 0 18px #C4DAFF}
+/* ブロックの着せかえ。形は同じで、デザイン・数字・壊れかたがセットで変わる
+   ゲーム画面（body の data-skin）と、きせかえ画面の見本（.pv の data-pv）の両方に効く */
+:is(body[data-skin] :is(.app,.menu),.pv[data-pv]) [data-l] .tile{-webkit-backdrop-filter:none; backdrop-filter:none}
+/* ネオン（シェアでもらえる）：黒いブロックに光る線と光る数字 → チカチカ消えて光の管が飛ぶ */
+:is(body[data-skin="neon"] :is(.app,.menu),.pv[data-pv="neon"]) [data-l] .tile{background:#0B0816; box-shadow:inset 0 0 0 2.5px var(--c), inset 0 0 14px -2px var(--c), 0 0 calc(var(--k,0)*3px + 10px) -2px var(--c)}
+:is(body[data-skin="neon"] :is(.app,.menu),.pv[data-pv="neon"]) [data-l] .n{color:#fff; text-shadow:0 0 3px #fff, 0 0 8px var(--c), 0 0 16px var(--c), 0 0 calc(var(--k,0)*4px + 20px) var(--c)}
+:is(body[data-skin="neon"] :is(.app,.menu),.pv[data-pv="neon"]) .burst .tile{animation:neonOff .34s linear var(--bd,0ms) both}
+@keyframes neonOff{0%{opacity:1}15%{opacity:.15}25%{opacity:1;filter:brightness(2.5)}45%{opacity:.1}55%{opacity:.9}100%{opacity:0}}
+body[data-skin="neon"] .chunk{height:calc(var(--w)*.16); width:calc(var(--w)*1.1); border-radius:99px; background:#fff; box-shadow:0 0 6px 2px var(--c), 0 0 16px 4px var(--c)}
+body[data-skin="neon"] .spark{box-shadow:0 0 10px 4px var(--c)}
+/* こおり（9をつくるともらえる）：うすい氷に色の数字 → 白く凍って氷のかけらに割れる */
+:is(body[data-skin="ice"] :is(.app,.menu),.pv[data-pv="ice"]) [data-l] .tile{background:linear-gradient(155deg, color-mix(in srgb,var(--c) 22%,#F4FBFF) 0%, color-mix(in srgb,var(--c) 40%,#CFE8FF) 100%);
+  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.95), inset 6px 6px 0 -3px rgba(255,255,255,.8), inset -10px -12px 18px -10px color-mix(in srgb,var(--c) 60%,#3A6BA8), 0 0 calc(var(--k,0)*3px + 6px) -2px #BFE6FF}
+:is(body[data-skin="ice"] :is(.app,.menu),.pv[data-pv="ice"]) [data-l] .tile::after{content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none;
+  background:linear-gradient(120deg, transparent 0 28%, rgba(255,255,255,.75) 29% 31%, transparent 32% 60%, rgba(255,255,255,.5) 61% 62%, transparent 63%)}
+:is(body[data-skin="ice"] :is(.app,.menu),.pv[data-pv="ice"]) [data-l] .n{color:color-mix(in srgb,var(--c) 70%,#10204A); text-shadow:0 1px 0 #fff, 0 0 8px rgba(255,255,255,.9)}
+:is(body[data-skin="ice"] :is(.app,.menu),.pv[data-pv="ice"]) .burst .tile{animation:iceFreeze .3s ease-in var(--bd,0ms) both}
+@keyframes iceFreeze{0%{opacity:1}50%{opacity:1;filter:brightness(1.6) saturate(.2);transform:scale(1.06)}100%{opacity:0;filter:brightness(2) saturate(0);transform:scale(1.1)}}
+body[data-skin="ice"] .chunk{border-radius:0; background:linear-gradient(135deg,#fff,color-mix(in srgb,var(--c) 30%,#DDF1FF)); box-shadow:none;
+  clip-path:polygon(50% 0,100% 85%,0 100%); filter:drop-shadow(0 0 6px #BFE6FF)}
+body[data-skin="ice"] .chunk:nth-child(even){clip-path:polygon(0 0,100% 30%,40% 100%)}
+body[data-skin="ice"] .spark{background:#fff; box-shadow:0 0 8px 3px #DFF3FF}
+/* ゼリー（今日のチャレンジを3日でもらえる）：ぷるぷるのブロックに白い数字 → ぷにっとつぶれてしずくが飛ぶ */
+:is(body[data-skin="jelly"] :is(.app,.menu),.pv[data-pv="jelly"]) [data-l] .tile{background:radial-gradient(ellipse 60% 35% at 50% 18%, rgba(255,255,255,.75), rgba(255,255,255,0) 70%),
+    radial-gradient(120% 110% at 50% 100%, color-mix(in srgb,var(--c) 80%,#000) 0%, var(--c) 55%, color-mix(in srgb,var(--c) 55%,#fff) 100%);
+  box-shadow:inset 0 -6px 10px -4px rgba(0,0,0,.35), inset 0 0 0 1.5px color-mix(in srgb,var(--c) 50%,#fff), 0 6px 14px -6px var(--c), 0 0 calc(var(--k,0)*4px) var(--c)}
+:is(body[data-skin="jelly"] :is(.app,.menu),.pv[data-pv="jelly"]) [data-l] .n{color:#fff; text-shadow:0 2px 0 color-mix(in srgb,var(--c) 55%,#000), 0 0 6px color-mix(in srgb,var(--c) 40%,#000)}
+:is(body[data-skin="jelly"] :is(.app,.menu),.pv[data-pv="jelly"]) .burst .tile{animation:jellyPop .34s ease-out var(--bd,0ms) both}
+@keyframes jellyPop{0%{transform:scale(1);opacity:1}35%{transform:scale(1.28,.68);opacity:1}65%{transform:scale(.82,1.3);opacity:1}100%{transform:scale(1.4);opacity:0}}
+body[data-skin="jelly"] .chunk{border-radius:50% 50% 50% 50% / 60% 60% 40% 40%; width:calc(var(--w)*.7); height:calc(var(--w)*.7);
+  background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.85) 0 14%, rgba(255,255,255,0) 30%), var(--c); box-shadow:0 0 10px -2px var(--c)}
+body[data-skin="jelly"] .spark{width:calc(var(--s)*1.6); height:calc(var(--s)*1.6); background:var(--c); box-shadow:inset 1px 1px 0 rgba(255,255,255,.7)}
+/* 和紙と墨（10で大爆発するともらえる）：和紙に墨の数字 → にじんで墨がとびちる */
+:is(body[data-skin="ink"] :is(.app,.menu),.pv[data-pv="ink"]) [data-l] .tile{background:radial-gradient(circle at 70% 80%, color-mix(in srgb,var(--c) 14%,transparent) 0 30%, transparent 60%), #F3ECDD;
+  box-shadow:inset 0 0 0 1px rgba(60,40,20,.15), inset 0 -5px 0 color-mix(in srgb,var(--c) 85%,#000), 0 0 calc(var(--k,0)*4px) -2px var(--c)}
+:is(body[data-skin="ink"] :is(.app,.menu),.pv[data-pv="ink"]) [data-l] .tile::before{content:""; position:absolute; left:12%; top:14%; width:18%; height:18%; border-radius:50%;
+  background:color-mix(in srgb,var(--c) 85%,#000); opacity:.85}
+:is(body[data-skin="ink"] :is(.app,.menu),.pv[data-pv="ink"]) [data-l] .n{color:color-mix(in srgb,var(--c) 75%,#1A1020); text-shadow:none}
+:is(body[data-skin="ink"] :is(.app,.menu),.pv[data-pv="ink"]) :is([data-l="8"],[data-l="10"]) .n{color:#1A1020}
+:is(body[data-skin="ink"] :is(.app,.menu),.pv[data-pv="ink"]) .burst .tile{animation:inkBleed .36s ease-out var(--bd,0ms) both}
+@keyframes inkBleed{0%{opacity:1;filter:blur(0)}40%{opacity:1;filter:blur(1px) contrast(1.4);transform:scale(1.08)}100%{opacity:0;filter:blur(8px);transform:scale(1.3)}}
+body[data-skin="ink"] .chunk{border-radius:46% 54% 38% 62% / 55% 40% 60% 45%; width:calc(var(--w)*.75); height:calc(var(--w)*.62);
+  background:color-mix(in srgb,var(--c) 70%,#1A1020); box-shadow:none}
+body[data-skin="ink"] .spark{background:color-mix(in srgb,var(--c) 70%,#1A1020); box-shadow:none}
+/* きせかえ画面：デザインのカードを2列にならべる。カードを押すと見本が壊れる動きを見せる */
+.skins{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.pv{position:relative; display:flex; flex-direction:column; align-items:center; gap:8px; padding:12px 8px 10px; border-radius:16px; border:1.5px solid var(--line); background:rgba(255,255,255,.04); color:var(--ink); font:inherit; font-weight:800; cursor:pointer}
+.pv[aria-pressed="true"]{border-color:var(--spot); box-shadow:0 0 0 1px var(--spot), 0 0 18px -6px var(--spot)}
+.pv-tiles{display:flex; gap:5px}
+.pv-t{position:relative; width:34px; height:34px; color:var(--tile-ink)}
+.pv .tile{font-size:1rem; border-radius:9px}
+.pv .n10{font-size:.8em}
+.pv-name{font-size:.95rem}
+.pv-how{font-size:.7rem; color:var(--muted); line-height:1.3; min-height:1.3em}
+.pv[aria-pressed="true"] .pv-how{color:var(--spot)}
+.pv.locked .pv-tiles{filter:grayscale(.6) brightness(.55)}
+.pv .burst .tile{animation:burst .28s ease-out var(--bd,0ms) both}
+.skin-wide{grid-column:1 / -1}
+/* ホーム画面に追加の案内（メニューの下） */
+.a2hs{width:100%; box-sizing:border-box; padding:12px 14px; border-radius:16px; border:1px dashed var(--line); background:rgba(255,255,255,.04); display:flex; flex-direction:column; gap:8px; font-size:.85rem; line-height:1.5}
+.a2hs p{margin:0}
+.a2hs-steps{color:var(--spot); font-weight:800; white-space:pre-line}
+.a2hs-btns{display:flex; gap:8px; justify-content:flex-end}
+.a2hs-btns .ghost{padding:8px 16px; font-size:.85rem}
+/* 引き継ぎコード */
+.xfer{display:flex; flex-direction:column; gap:8px; padding:12px; border-radius:14px; border:1px solid var(--line); background:rgba(255,255,255,.04)}
+.xfer textarea{width:100%; box-sizing:border-box; border-radius:10px; border:1px solid var(--line); background:#141029; color:var(--ink); font:600 .8rem/1.4 ui-monospace,Consolas,monospace; padding:8px; resize:none; word-break:break-all; user-select:text; -webkit-user-select:text}
+.xfer .primary{padding:12px 8px; font-size:.95rem}
 
 .float{position:absolute; pointer-events:none; transform:translate(-50%,-50%); font-family:var(--display); font-size:1.3rem; color:var(--spot); text-shadow:0 2px 8px rgba(0,0,0,.6); animation:up .8s ease-out forwards; z-index:5}
 @keyframes up{to{transform:translate(-50%,-160%); opacity:0}}
@@ -176,6 +254,80 @@ body{
 @keyframes bloom{0%{transform:translate(-50%,-50%) scale(.15); opacity:0}20%{opacity:var(--bo,.5)}100%{transform:translate(-50%,-50%) scale(1); opacity:0}}
 .shake-big{animation:shakeBig .5s}
 @keyframes shakeBig{15%{transform:translate(-6px,1px)}30%{transform:translate(6px,-1px)}45%{transform:translate(-4px,0)}60%{transform:translate(3px,0)}80%{transform:translate(-1px,0)}}
+/* ---- おわりの画面：今回のハイライト・惜しかった表示・タップでもう1回 ---- */
+.overlay{cursor:pointer; padding:16px; box-sizing:border-box; text-align:center}
+.over-score{font-family:var(--display); font-size:2.6rem; line-height:1; color:#fff}
+.over-tag{font-weight:800; font-size:1rem; color:var(--spot)}
+.near{font-weight:800; font-size:1.05rem; color:#FFE9A8; text-shadow:0 0 12px rgba(255,212,92,.6); animation:nearPulse 1.4s ease-in-out infinite}
+@keyframes nearPulse{50%{transform:scale(1.05)}}
+.hl{display:flex; gap:14px; justify-content:center; flex-wrap:wrap; font-size:.85rem; color:var(--muted); font-weight:800}
+.hl b{display:block; font-family:var(--display); font-weight:400; font-size:1.3rem; color:var(--ink)}
+.hl .mini-tile{width:34px; height:34px; position:relative; margin:2px auto 0}
+.tap-hint{font-size:.8rem; color:var(--muted); font-weight:800}
+.road{width:100%; max-width:260px}
+.road-label{display:flex; justify-content:space-between; font-size:.75rem; font-weight:800; color:var(--muted); margin-bottom:4px}
+.road-bar{height:8px; border-radius:99px; background:rgba(255,255,255,.1); overflow:hidden}
+.road-bar i{display:block; height:100%; border-radius:99px; background:linear-gradient(90deg,var(--l5),var(--l10)); transition:width .6s ease}
+/* ---- バッジ ---- */
+.badges{display:grid; grid-template-columns:repeat(3,1fr); gap:8px}
+.badge{border:1px solid var(--line); border-radius:14px; padding:10px 6px; text-align:center; font-size:.75rem; font-weight:800; color:var(--muted); background:rgba(255,255,255,.03)}
+.badge .ic{display:block; font-size:1.5rem; margin-bottom:4px; filter:grayscale(1); opacity:.35}
+.badge.got{color:var(--ink); border-color:rgba(255,212,92,.5); background:rgba(255,212,92,.08)}
+.badge.got .ic{filter:none; opacity:1}
+.toast{position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom,0px)); transform:translate(-50%,180%); z-index:30; background:#221B45; border:1px solid rgba(255,212,92,.6); color:var(--ink);
+  border-radius:999px; padding:10px 18px; font-weight:800; font-size:.95rem; box-shadow:0 8px 30px -8px rgba(255,212,92,.6); opacity:0; transition:transform .35s cubic-bezier(.3,1.4,.5,1), opacity .25s; pointer-events:none; white-space:nowrap}
+.toast.show{transform:translate(-50%,0); opacity:1}
+/* ---- 今日のチャレンジ ---- */
+.scorebox{position:relative}
+.mode-tag{position:absolute; left:50%; top:-14px; transform:translateX(-50%); white-space:nowrap; font-size:.7rem; font-weight:800; color:var(--spot); letter-spacing:.04em}
+.menu-btn small{display:block; font-size:.75rem; color:var(--muted); font-weight:800; margin-top:2px}
+/* 「1日1回」の札。今日もう遊んだら、ボタンを少しうすくする */
+.menu-btn .once{display:inline-block; margin-left:6px; padding:1px 8px; border-radius:99px; font-size:.7rem; font-weight:800; background:rgba(255,212,92,.18); color:var(--spot); vertical-align:2px}
+.menu-btn.done{opacity:.6}
+/* ---- メニュー：役わりごとに見た目を変える（スタート＞今日のチャレンジ＞そのほか4つはアイコンのタイル） ---- */
+.menu-btn.daily{display:flex; align-items:center; gap:12px; text-align:left; padding:12px 14px;
+  background:linear-gradient(135deg,rgba(63,208,201,.2),rgba(91,140,255,.16)); border-color:rgba(63,208,201,.6)}
+.mb-ic{flex:none; width:44px; height:44px; border-radius:12px; display:grid; place-items:center; font-size:1.5rem; background:rgba(255,255,255,.1)}
+.mb-body{flex:1; min-width:0}
+.mb-title{display:flex; align-items:center; flex-wrap:wrap; gap:6px}
+.menu-btn.daily .once{margin-left:0}
+.mb-arrow{flex:none; font-size:1.6rem; line-height:1; color:var(--muted)}
+.menu-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.menu-tile{display:flex; flex-direction:column; align-items:center; gap:3px; padding:14px 6px 12px; border-radius:18px; cursor:pointer;
+  border:1px solid color-mix(in srgb,var(--a) 50%,transparent); background:color-mix(in srgb,var(--a) 12%,#1E1840); color:var(--ink); font:inherit; font-weight:800; font-size:1rem}
+.menu-tile .mt-ic{font-size:1.7rem; line-height:1.1}
+.menu-tile small{font-size:.7rem; color:var(--muted)}
+.menu-tile:active{transform:scale(.96)}
+.menu-best b{font-family:var(--display); font-weight:400; font-size:1.3rem; color:var(--ink); margin-left:4px}
+/* ---- 画面の中のまとまり（せってい） ---- */
+.set-sec{display:flex; flex-direction:column; gap:8px; padding:12px; border-radius:16px; border:1px solid var(--line); background:rgba(255,255,255,.03)}
+.set-h{margin:0; font-size:.85rem; font-weight:800; color:var(--muted)}
+.set-sec .reset-btn{justify-content:space-between; text-align:left}
+.set-sec .reset-btn::after{content:"›"; font-size:1.3rem; line-height:1; color:var(--muted)}
+.sub-title{margin:-6px 0 0; text-align:center; font-size:.85rem; font-weight:800; color:var(--spot)}
+.close-btn{width:100%}
+/* ---- あそびかた：番号つき、ブロックの見本つき ---- */
+.rules{margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:12px; font-size:.92rem; line-height:1.5}
+.rules li{display:flex; gap:10px; align-items:flex-start}
+.rules b,.extras b{color:var(--spot)}
+.r-no{flex:none; width:24px; height:24px; border-radius:50%; display:grid; place-items:center; background:var(--spot); color:var(--tile-ink); font-weight:800; font-size:.8rem; margin-top:1px}
+.r-body{flex:1; min-width:0}
+.r-ex{display:flex; align-items:center; flex-wrap:wrap; gap:4px; margin-top:6px}
+.ex-t{position:relative; width:26px; height:26px; color:var(--tile-ink)}
+.ex-t .tile{font-size:.85rem; border-radius:7px}
+.ex-t .n10{font-size:.75em}
+.ex-empty{border:1.5px dashed var(--line); border-radius:7px; box-sizing:border-box}
+.ex-lab{font-size:.75rem; color:var(--muted); font-weight:800}
+.r-ex .arw{color:var(--muted); font-weight:800; margin:0 3px}
+.r-ex .tag{font-size:.8rem; color:var(--spot); font-weight:800; margin-left:3px}
+.sheet .extras{margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:8px; font-size:.85rem; line-height:1.5}
+.extras li{padding:8px 10px; border-radius:12px; background:rgba(255,255,255,.04)}
+.share-note{font-size:.8rem; color:var(--muted); font-weight:800; min-height:1em; margin:0}
+/* ---- 7〜9ができたとき：ブロックから火花、9は画面がふわっと光る ---- */
+.mini-spark{position:absolute; width:var(--s); height:var(--s); border-radius:50%; background:#fff; box-shadow:0 0 8px 2px var(--c); pointer-events:none; z-index:5;
+  transform:translate(-50%,-50%); animation:miniSpark .95s cubic-bezier(.1,.8,.3,1) both}
+@keyframes miniSpark{0%{transform:translate(-50%,-50%) scale(1.6); opacity:1}60%{opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.3); opacity:0}}
+.nine-flash{position:absolute; inset:0; border-radius:20px; pointer-events:none; z-index:5; background:radial-gradient(circle at var(--fx) var(--fy), rgba(255,255,255,.55), transparent 60%); animation:boomFlash .6s ease-out both}
 @media (prefers-reduced-motion: reduce){ .tile,.float,.pop .tile{animation:none!important; transition:none!important} }
 </style>
 
@@ -185,19 +337,27 @@ body{
       <button class="help-btn" id="setBtn" type="button" aria-label="せってい" data-ta="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
       <button class="help-btn" id="helpBtn" type="button" aria-label="あそびかた" data-ta="help">?</button>
     </div>
-    <div class="scorebox"><div class="score" id="score">0</div><div class="best"><span data-t="best">ベスト</span> <span id="best">0</span></div></div>
+    <div class="scorebox"><div class="mode-tag" id="modeTag"></div><div class="score" id="score">0</div><div class="best"><span data-t="best">ベスト</span> <span id="best">0</span></div></div>
     <div class="next"><span data-t="next">つぎ</span><div class="mini" id="cur"></div></div>
   </div>
 
   <div class="board-wrap" id="wrap">
     <div class="board" id="board" role="grid" aria-label="5×5のマス" data-ta="board"></div>
+    <!-- おわりの画面：ボタン以外のどこをタップしても、すぐもう1回 -->
     <div class="overlay" id="over" hidden>
-      <h2 data-t="over">おわり</h2>
-      <p id="overText"></p>
+      <h2 id="overTitle" data-t="over">おわり</h2>
+      <div class="over-score" id="overScore">0</div>
+      <div class="over-tag" id="overTag"></div>
+      <div class="near" id="near" hidden></div>
+      <div class="hl" id="hl"></div>
+      <div class="road" id="overRoad"></div>
       <div class="over-btns">
         <button class="primary" id="retry" type="button" data-t="retry">もう1回</button>
+        <button class="ghost" id="share" type="button" data-t="share">シェア</button>
         <button class="ghost" id="toMenu" type="button" data-t="menu">メニュー</button>
       </div>
+      <p class="share-note" id="shareNote" aria-live="polite"></p>
+      <div class="tap-hint" id="tapHint" data-t="tapHint">タップでもう1回</div>
     </div>
   </div>
 </div>
@@ -210,24 +370,60 @@ body{
     <h1 class="menu-title">Three <em>Up</em></h1>
     <div class="menu-btns">
       <button class="menu-btn main" id="mStart" type="button" data-t="start">スタート</button>
-      <button class="menu-btn" id="mSet" type="button" data-t="settings">せってい</button>
-      <button class="menu-btn" id="mHelp" type="button" data-t="help">あそびかた</button>
+      <button class="menu-btn daily" id="mDaily" type="button">
+        <span class="mb-ic" aria-hidden="true">📅</span>
+        <span class="mb-body"><span class="mb-title"><span data-t="daily">今日のチャレンジ</span><span class="once" data-t="once">1日1回</span></span><small id="dailyInfo"></small></span>
+        <span class="mb-arrow" aria-hidden="true">›</span>
+      </button>
+      <div class="menu-grid">
+        <button class="menu-tile" id="mBadges" type="button" style="--a:var(--l10)"><span class="mt-ic" aria-hidden="true">🏆</span><span data-t="badges">きろく</span><small id="badgeCount"></small></button>
+        <button class="menu-tile" id="mSkin" type="button" style="--a:var(--l7)"><span class="mt-ic" aria-hidden="true">🎨</span><span data-t="wardrobe">きせかえ</span><small id="skinCount"></small></button>
+        <button class="menu-tile" id="mHelp" type="button" style="--a:var(--l3)"><span class="mt-ic" aria-hidden="true">📖</span><span data-t="help">あそびかた</span><small data-t="helpSub">ルールを見る</small></button>
+        <button class="menu-tile" id="mSet" type="button" style="--a:var(--l2)"><span class="mt-ic" aria-hidden="true">⚙️</span><span data-t="settings">せってい</span><small data-t="setSub">音・言語・引き継ぎ</small></button>
+      </div>
     </div>
-    <div class="menu-best"><span data-t="best">ベスト</span> <span id="menuBest">0</span></div>
+    <div class="menu-best"><span data-t="best">ベスト</span><b id="menuBest">0</b></div>
+    <div class="road" id="menuRoad"></div>
+    <!-- スマホでブラウザから遊んでいる人へ：ホーム画面に追加すると記録が消えにくい -->
+    <div class="a2hs" id="a2hs" hidden>
+      <p id="a2hsText"></p>
+      <p class="a2hs-steps" id="a2hsSteps" hidden></p>
+      <div class="a2hs-btns">
+        <button class="ghost" id="a2hsHow" type="button"></button>
+        <button class="ghost" id="a2hsX" type="button" data-t="later">あとで</button>
+      </div>
+    </div>
   </div>
 </div>
+
+<div class="modal" id="badgeM" hidden role="dialog" aria-modal="true" aria-labelledby="badgeTitle">
+  <div class="sheet">
+    <h2 id="badgeTitle" data-t="badges">きろく</h2>
+    <p class="sub-title" id="badgeCountM"></p>
+    <div class="road" id="badgeRoad"></div>
+    <div class="badges" id="badgeList"></div>
+    <button class="ghost close-btn" id="badgeClose" type="button" data-t="close">とじる</button>
+  </div>
+</div>
+<!-- きせかえ：ブロックのデザインを選ぶ。まだのものは🔒と、もらい方が出る -->
+<div class="modal" id="skinM" hidden role="dialog" aria-modal="true" aria-labelledby="skinTitle">
+  <div class="sheet">
+    <h2 id="skinTitle" data-t="wardrobe">きせかえ</h2>
+    <p class="sub-title" id="skinCountM"></p>
+    <p class="note" data-t="skinTip" style="text-align:center">カードをタップすると壊れかたが見られる</p>
+    <div class="skins" id="skinList"></div>
+    <button class="ghost close-btn" id="skinClose" type="button" data-t="close">とじる</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <div class="modal" id="help" hidden role="dialog" aria-modal="true" aria-labelledby="helpTitle">
   <div class="sheet">
     <h2 id="helpTitle" data-t="help">あそびかた</h2>
-    <ul id="rules">
-      <li>空いているマスをタップして、「つぎ」の数字を置く</li>
-      <li>同じ数字を<b>3つくっつける</b>（ななめは<b>一直線</b>ならOK）と合体して、1つ大きい数字になる</li>
-      <li><b>4つ</b>でボーナス：数字が2つアップ、点数2倍</li>
-      <li><b>5つ以上</b>でスーパー：数字が3つアップ、点数3倍、周りのマスも消える</li>
-      <li><b>10</b>ができると光って爆発！ ブロックが全部消える（スコアはそのまま）</li>
-      <li>マスが全部埋まったら終わり</li>
-    </ul>
+    <h3 class="set-h" data-t="basics">きほん</h3>
+    <ol class="rules" id="rules"></ol>
+    <h3 class="set-h" data-t="extrasH">モード・おまけ</h3>
+    <ul class="extras" id="helpExtras"></ul>
     <button class="primary" id="helpClose" type="button" data-t="ok">わかった</button>
   </div>
 </div>
@@ -235,20 +431,42 @@ body{
 <div class="modal" id="settings" hidden role="dialog" aria-modal="true" aria-labelledby="setTitle">
   <div class="sheet">
     <h2 id="setTitle" data-t="settings">せってい</h2>
-    <div class="toggles">
+    <!-- 「あそびの設定」「今のゲーム」「記録のひっこし」「もとに戻す」の4つのまとまりに分ける -->
+    <section class="set-sec">
+      <h3 class="set-h">🔊 <span data-t="secPlay">あそびの設定</span></h3>
       <button class="toggle" id="tSound" type="button" role="switch" aria-checked="true"><span data-t="sound">音</span><span class="switch"></span></button>
-    </div>
-    <div class="lang-row">
       <span class="lang-label" data-t="lang">言語</span>
       <div class="langs" role="group" aria-label="Language">
         <button class="lang-btn" type="button" data-lang="ja" lang="ja" aria-pressed="true">日本語</button>
         <button class="lang-btn" type="button" data-lang="en" lang="en" aria-pressed="false">English</button>
       </div>
-    </div>
-    <div class="lang-row">
-      <span class="lang-label" data-t="data">データ</span>
+    </section>
+    <section class="set-sec" id="secGame">
+      <h3 class="set-h">🎮 <span data-t="secGame">今のゲーム</span></h3>
+      <button class="toggle reset-btn" id="sMenu" type="button" data-t="backMenu">メニューにもどる</button>
       <button class="toggle reset-btn" id="rGame" type="button" data-t="restart">今のゲームをやりなおす</button>
+    </section>
+    <section class="set-sec">
+      <h3 class="set-h">📦 <span data-t="secMove">記録のひっこし</span></h3>
+      <p class="note" data-t="moveNote">スマホを変えるときや、別のブラウザで遊ぶときに使う</p>
+      <button class="toggle reset-btn" id="xOut" type="button" data-t="xferOut">引き継ぎコードを出す</button>
+      <button class="toggle reset-btn" id="xIn" type="button" data-t="xferIn">コードで記録をもどす</button>
+      <!-- 引き継ぎコード：記録を文字にして、別のスマホやブラウザで読みこめる（サーバーなし） -->
+      <div class="xfer" id="xfer" hidden>
+        <p class="note" id="xferNote"></p>
+        <textarea id="xferBox" rows="4" spellcheck="false" autocomplete="off" aria-labelledby="xferNote"></textarea>
+        <div class="confirm-btns">
+          <button class="primary" id="xferGo" type="button"></button>
+          <button class="ghost" id="xferX" type="button" data-t="close">とじる</button>
+        </div>
+        <p class="note" id="xferMsg" aria-live="polite"></p>
+      </div>
+    </section>
+    <section class="set-sec">
+      <h3 class="set-h">↩️ <span data-t="secReset">もとに戻す</span></h3>
       <button class="toggle reset-btn" id="rSet" type="button" data-t="resetSettings">設定を最初に戻す</button>
+    </section>
+    <div class="lang-row">
       <div class="confirm" id="confirm" hidden>
         <p id="confirmText"></p>
         <div class="confirm-btns">
@@ -258,7 +476,7 @@ body{
       </div>
       <p class="note" id="resetDone" aria-live="polite"></p>
     </div>
-    <button class="primary" id="setClose" type="button" data-t="close">とじる</button>
+    <button class="ghost close-btn" id="setClose" type="button" data-t="close">とじる</button>
   </div>
 </div>
 
@@ -271,6 +489,93 @@ body{
   let grid, cur, score, best=0, busy, over, maxSeen;
   try{ best=+localStorage.getItem("stage-merge-best")||0 }catch(e){}
 
+  // ---- 今回のゲームの記録（おわりの画面のハイライト用） ----
+  let gTop=1, gChain=1, gTens=0;
+  // ---- モード：ふつう／今日のチャレンジ（その日は全員が同じ運＝同じ乱数の並びで遊ぶ） ----
+  let mode="normal", rnd=Math.random;
+  const pad2=n=>String(n).padStart(2,"0");
+  const todayKey=()=>{ const d=new Date(); return d.getFullYear()+pad2(d.getMonth()+1)+pad2(d.getDate()) };
+  const todayLabel=()=>{ const d=new Date(); return (d.getMonth()+1)+"/"+d.getDate() };
+  function seeded(seed){ let a=seed>>>0; return ()=>{ a=(a+0x6D2B79F5)>>>0; let t=a; t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296 } }
+  const dailyBestKey=()=>"threeup-daily-"+todayKey();
+  function getDailyBest(){ try{ const v=localStorage.getItem(dailyBestKey()); return v===null?null:+v }catch(e){ return null } }
+  // 今日のチャレンジは1日1回だけ。おわったら記録が残り、その日はもう遊べない。
+  // とちゅうでメニューにもどったり閉じたりしても、盤面を保存しておいて、つづきから遊べる（やりなおしはできない）
+  let dailyDay="", rndN=0;   // dailyDay：遊んでいるチャレンジの日付（日をまたいでも同じ日の記録にする）、rndN：乱数を使った回数
+  const runKey=d=>"threeup-dailyrun-"+d;
+  const dailyDone=()=>getDailyBest()!==null;
+  function getRun(){ try{ return JSON.parse(localStorage.getItem(runKey(todayKey()))||"null") }catch(e){ return null } }
+  function saveRun(){
+    if(mode!=="daily"||over||!grid) return;
+    try{ localStorage.setItem(runKey(dailyDay),JSON.stringify({grid,score,cur,maxSeen,lastNext,runNext,gTop,gChain,gTens,n:rndN})) }catch(e){}
+  }
+  function dailyRnd(day,skip){ const r=seeded(+day); for(let k=0;k<skip;k++) r(); rndN=skip; return ()=>{ rndN++; return r() } }
+  // 次の日（夜中の0時）まであと何時間何分
+  function untilNext(){ const d=new Date(), m=new Date(d.getFullYear(),d.getMonth(),d.getDate()+1), min=Math.max(1,Math.ceil((m-d)/60000)); return T().left(Math.floor(min/60),min%60) }
+
+  // ---- バッジ（「10への道」）。最初の2つは、はじめから取れている（ゴールが近いと続けたくなる） ----
+  const BADGES=[
+    {id:"welcome",ic:"👋",ja:"ようこそ",en:"Welcome"},
+    {id:"merge",ic:"✨",ja:"はじめての合体",en:"First merge"},
+    {id:"l5",ic:"🟧",ja:"5をつくった",en:"Made a 5"},
+    {id:"l6",ic:"🟥",ja:"6をつくった",en:"Made a 6"},
+    {id:"l7",ic:"🟪",ja:"7をつくった",en:"Made a 7"},
+    {id:"l8",ic:"⬜",ja:"8をつくった",en:"Made an 8"},
+    {id:"l9",ic:"💠",ja:"9をつくった",en:"Made a 9"},
+    {id:"ten",ic:"💎",ja:"10で大爆発",en:"Exploded a 10"},
+    {id:"chain3",ic:"🔗",ja:"3れんさ",en:"3-chain"},
+    {id:"super",ic:"💥",ja:"スーパー合体",en:"Super merge"},
+    {id:"daily",ic:"📅",ja:"今日のチャレンジ",en:"Daily challenge"},
+    {id:"ten2",ic:"👑",ja:"1ゲームで10を2回",en:"Two 10s in one game"},
+    {id:"share",ic:"📣",ja:"シェアした",en:"Shared"},
+    {id:"invited",ic:"🤝",ja:"シェアから来た",en:"Came from a share"},
+    {id:"daily3",ic:"🗓️",ja:"今日のチャレンジ3日",en:"3 daily challenges"}
+  ];
+  // ---- きせかえ：ブロックのデザイン。need のバッジを取るともらえる（見た目だけで、遊び方は同じ） ----
+  const SKINS=[
+    {id:"normal", ja:"ふつう", en:"Classic"},
+    {id:"neon", need:"share", ja:"ネオン", en:"Neon", howJa:"シェアするともらえる", howEn:"Share to unlock"},
+    {id:"jelly", need:"daily3", ja:"ゼリー", en:"Jelly", howJa:"今日のチャレンジを3日あそぶ", howEn:"Play 3 daily challenges"},
+    {id:"ice", need:"l9", ja:"こおり", en:"Ice", howJa:"9をつくる", howEn:"Make a 9"},
+    {id:"ink", need:"ten", ja:"和紙と墨", en:"Ink & Paper", howJa:"10で大爆発させる", howEn:"Explode a 10"}
+  ];
+  const hasSkin=s=>!s.need||!!badges[s.need];
+  const ROAD=["welcome","merge","l5","l6","l7","l8","l9","ten"];
+  let badges={};
+  try{ badges=JSON.parse(localStorage.getItem("threeup-badges")||"{}") }catch(e){}
+  function saveBadges(){ try{ localStorage.setItem("threeup-badges",JSON.stringify(badges)) }catch(e){} }
+  function grant(id,quiet){
+    if(badges[id]) return;
+    badges[id]=1; saveBadges();
+    const b=BADGES.find(x=>x.id===id);
+    if(!quiet&&b) toast(b.ic+" "+T().badgeGot(b[settings.lang]||b.ja));
+    // このバッジで、きせかえがもらえるなら知らせる
+    const s=SKINS.find(x=>x.need===id);
+    if(s){ if(!quiet) toast(T().gotSkin(s[settings.lang]||s.ja)); if(typeof applySkin==="function") applySkin() }
+  }
+  let toastQ=[], toastOn=false;
+  function toast(text){ toastQ.push(text); if(!toastOn) nextToast() }
+  function nextToast(){
+    const t=$("toast"), s=toastQ.shift();
+    if(!s){ toastOn=false; return }
+    toastOn=true; t.textContent=s; t.classList.add("show");
+    setTimeout(()=>{ t.classList.remove("show"); setTimeout(nextToast,350) },2000);
+  }
+  function roadHTML(){
+    const n=ROAD.filter(id=>badges[id]).length;
+    return `<div class="road-label"><span>${T().road}</span><span>${n}/${ROAD.length}</span></div><div class="road-bar"><i style="width:${n/ROAD.length*100}%"></i></div>`;
+  }
+  function drawRoads(){ ["menuRoad","overRoad","badgeRoad"].forEach(id=>{ const el=$(id); if(el) el.innerHTML=roadHTML() }) }
+  // 合体でできた数字を記録して、バッジを出す
+  function noteLevel(nl,chain,size){
+    gTop=Math.max(gTop,nl); gChain=Math.max(gChain,chain);
+    grant("merge");
+    if(nl>=5&&nl<=9) for(let l=5;l<=nl;l++) grant("l"+l);
+    if(size>=5) grant("super");
+    if(chain>=3) grant("chain3");
+    if(nl===10){ gTens++; for(let l=5;l<=9;l++) grant("l"+l); grant("ten"); if(gTens>=2) grant("ten2") }
+  }
+
   const cells=[];
   for(let i=0;i<N*N;i++){
     const b=document.createElement("button");
@@ -280,9 +585,9 @@ body{
   }
 
   const tileHTML=l=>l?`<span class="tile"><span class="n${l===10?' n10':''}">${l}</span></span>`:"";
-  // 「つぎ」に出る数字：盤面の最高の数字より1つ小さいところまで出る（最初は1と2、最大6まで）
-  // 小さい数字ほど出やすい：1が40、2が27、3が17、4が9、5が5、6が2 の割合（ななめは一直線のときだけなので、もとの出方に戻した）
-  const WEIGHT=[0,40,27,17,9,5,2], NEXT_CAP=6;
+  // 「つぎ」に出る数字：盤面の最高の数字より1つ小さいところまで出る（最初は1と2、最大8まで）
+  // 出る数字はほぼ同じくらいの割合（1が15、2〜4が14、5が13、6が11、7が10、8が9）。自動プレイで10ができるのが約5%（スイカゲームを目安に 12/3 調整）
+  const WEIGHT=[0,15,14,14,14,13,11,10,9], NEXT_CAP=8;
   // 同じ数字が3回続いたら、次はその数字を出さない（1がずっと続くのを防ぐ）
   const RUN_CAP=3; let lastNext=0, runNext=0;
   function rand(){
@@ -290,7 +595,7 @@ body{
     const ban=runNext>=RUN_CAP?lastNext:0;
     const w=l=>l===ban?0:WEIGHT[l];
     let sum=0; for(let l=1;l<=top;l++) sum+=w(l);
-    let r=Math.random()*sum, pick=ban===1?2:1;
+    let r=rnd()*sum, pick=ban===1?2:1;
     for(let l=1;l<=top;l++){ r-=w(l); if(r<0){ pick=l; break } }
     runNext=pick===lastNext?runNext+1:1; lastNext=pick;
     return pick;
@@ -299,23 +604,77 @@ body{
   // ---- 効果音（ファイルなし、その場で音を合成） ----
   // 音の流れ：各音 → (そのまま ＋ ホールの響き) → 音量をならす → スピーカー
   // ---- 設定（音・言語）。この端末にだけ覚えておく ----
-  const settings={sound:true, lang:/^ja/i.test(navigator.language||"ja")?"ja":"en"};
+  const settings={sound:true, lang:/^ja/i.test(navigator.language||"ja")?"ja":"en", skin:"normal"};
   // ---- 言語 ----
   const I18N={
     ja:{help:"あそびかた", settings:"せってい", best:"ベスト", next:"つぎ", board:"5×5のマス", over:"おわり", retry:"もう1回",
       data:"データ", restart:"今のゲームをやりなおす", resetSettings:"設定を最初に戻す", yes:"OK", no:"やめる",
       confirmRestart:"今のゲームを最初からやりなおします。今のスコアは消えます（ベストスコアは残ります）。", confirmSettings:"音と言語を最初の状態に戻します。", doneSettings:"設定を最初に戻しました",
+      backMenu:"メニューにもどる", confirmMenu:"今のゲームを終わりにして、メニューにもどります。今のスコアは消えます（ベストスコアは残ります）。",
       start:"スタート", menu:"メニュー", ok:"わかった", sound:"音", close:"とじる", lang:"言語", empty:"空きマス",
-      rules:["空いているマスをタップして、「つぎ」の数字を置く","同じ数字を<b>3つくっつける</b>（ななめは<b>一直線</b>ならOK）と合体して、1つ大きい数字になる",
-        "<b>4つ</b>でボーナス：数字が2つアップ、点数2倍","<b>5つ以上</b>でスーパー：数字が3つアップ、点数3倍、周りのマスも消える","<b>10</b>ができると光って爆発！ ブロックが全部消える（スコアはそのまま）","マスが全部埋まったら終わり"],
-      bonus:"ボーナス! +", super:"スーパー! +", pts:s=>`${s} 点`, newBest:"　ベスト更新！"},
+      rules:["空いているマスをタップして、「つぎ」の数字を置く","同じ数字を<b>3つ</b>くっつけると合体して、<b>1つ大きく</b>なる（ななめは<b>一直線</b>ならOK）",
+        "<b>4つ</b>でボーナス！ 2つ大きくなって、点数2倍","<b>5つ以上</b>でスーパー！ 3つ大きくなって、点数3倍。まわりのマスも消える","<b>10</b>ができると大爆発！ ブロックが全部消える（スコアはそのまま）","マスが全部うまったら、おわり"],
+      helpExtras:["📅 <b>今日のチャレンジ</b>：その日はみんな同じ数字の出かたで勝負。<b>1日1回</b>だけ","🏆 <b>きろく</b>：バッジを集めて「10への道」を進めよう",
+        "🎨 <b>きせかえ</b>：条件をクリアすると、ブロックのデザインがもらえる","💾 記録はこの端末に保存される。ほかの端末へは「せってい」の引き継ぎコードで"],
+      basics:"きほん", extrasH:"モード・おまけ", helpSub:"ルールを見る", setSub:"音・言語・引き継ぎ",
+      secPlay:"あそびの設定", secGame:"今のゲーム", secMove:"記録のひっこし", moveNote:"スマホを変えるときや、別のブラウザで遊ぶときに使う", secReset:"もとに戻す",
+      gotN:(a,b)=>`${a} / ${b} ゲット`,
+      bonus:"ボーナス! +", super:"スーパー! +", pts:s=>`${s} 点`, newBest:"　ベスト更新！",
+      share:"シェア", tapHint:"どこかタップでもう1回", daily:"今日のチャレンジ", badges:"きろく", road:"10への道",
+      bestUp:"ベスト更新！", toBest:n=>`ベストまであと ${n} 点`, dailyUp:"今日の記録 更新！", toDaily:n=>`今日の記録まであと ${n} 点`,
+      top:"今回の最高", chain:"最大れんさ", tens:"10の爆発", nearTen:"10まであと1段だった！", nearPair:l=>`${l} があと1つで ${l+1} だった！`,
+      copied:"コピーしました。SNSに貼りつけてね", dailyBest:s=>`今日の記録 ${s} 点`, dailyNone:"今日はまだ遊んでいません", badgeGot:n=>`バッジ獲得：${n}`,
+      shareHead:d=>`Three Up 今日のチャレンジ ${d}`, shareTop:l=>`最高 ${l}`, shareScore:s=>`スコア ${s}`,
+      once:"1日1回", left:(h,m)=>h?`${h}時間${m}分`:`${m}分`, dailyResume:"とちゅうから つづける",
+      dailyDone:(s,l)=>`今日の記録 ${s} 点・つぎは あと ${l}`, dailyToast:l=>`今日のチャレンジは1日1回だけ。つぎは あと ${l}`,
+      dailyResult:l=>`今日の結果！ つぎの問題まで あと ${l}`, playNormal:"ふつうで遊ぶ", tapNormal:"どこかタップで ふつうモードへ",
+      wardrobe:"きせかえ", skinTip:"カードをタップすると壊れかたが見られる", using:"つかってる",
+      shareHint:"シェアすると「ネオン」のブロックがもらえる", gotSkin:n=>`🎁 きせかえ「${n}」をゲット！`,
+      later:"あとで", how:"やりかた", install:"追加する",
+      a2hsTip:"📲 ホーム画面に追加すると、記録が消えにくくなるよ",
+      a2hsInApp:"📲 LINEなどのアプリの中だと、記録が消えやすいよ。Safari か Chrome で開いて、ホーム画面に追加しよう",
+      stepsIOS:"Safari の下の［共有］ボタン →［ホーム画面に追加］",
+      stepsAndroid:"Chrome の右上の［︙］→［ホーム画面に追加］",
+      stepsInApp:"右上か右下のメニュー →［ブラウザで開く］（［Safariで開く］）→ そのあとホーム画面に追加",
+      stepsNote:"※ホーム画面から開くと記録は別になるので、今の記録は「せってい」の引き継ぎコードで移してね",
+      xferOut:"引き継ぎコードを出す", xferIn:"コードで記録をもどす", copy:"コピー", load:"読みこむ",
+      xferOutNote:"このコードをメモ帳などに保存しておくと、ほかのスマホやブラウザで記録をもどせるよ",
+      xferInNote:"引き継ぎコードを貼りつけてね。今の記録は、コードの記録に置きかわるよ",
+      xferCopied:"コピーしました", xferBad:"コードが正しくないみたい。もう一度コピーしてね", xferDone:"記録をもどしました！"},
     en:{help:"How to play", settings:"Settings", best:"Best", next:"Next", board:"5×5 board", over:"Game over", retry:"Play again",
       data:"Data", restart:"Restart this game", resetSettings:"Restore default settings", yes:"OK", no:"Cancel",
       confirmRestart:"This game starts over from the beginning. Your current score will be lost (your best score stays).", confirmSettings:"Sound and language will go back to their defaults.", doneSettings:"Settings restored",
+      backMenu:"Back to menu", confirmMenu:"This ends the current game and goes back to the menu. Your current score will be lost (your best score stays).",
       start:"Start", menu:"Menu", ok:"Got it", sound:"Sound", close:"Close", lang:"Language", empty:"Empty square",
       rules:["Tap an empty square to place the <b>Next</b> number","Connect <b>3 of the same</b> number (diagonals count only in a straight line) and they merge into the next number up",
         "<b>4 at once</b>: Bonus! Jumps up 2, double points","<b>5 or more</b>: Super! Jumps up 3, triple points, and clears the squares around it","Make a <b>10</b> and it explodes, clearing every block (your score stays)","The game ends when the board is full"],
-      bonus:"Bonus! +", super:"Super! +", pts:s=>`${s} pts`, newBest:"  New best!"}
+      helpExtras:["📅 <b>Daily challenge</b>: everyone gets the same numbers that day. <b>Once a day</b>","🏆 <b>Records</b>: collect badges and move along the Road to 10",
+        "🎨 <b>Skins</b>: clear goals to unlock new block designs","💾 Records are saved on this device. Use a transfer code in Settings to move them"],
+      basics:"Basics", extrasH:"Modes & extras", helpSub:"See the rules", setSub:"Sound, language, transfer",
+      secPlay:"Play", secGame:"This game", secMove:"Move your records", moveNote:"Use this when you switch phones or play in another browser", secReset:"Reset",
+      gotN:(a,b)=>`${a} / ${b} unlocked`,
+      bonus:"Bonus! +", super:"Super! +", pts:s=>`${s} pts`, newBest:"  New best!",
+      share:"Share", tapHint:"Tap anywhere to play again", daily:"Daily challenge", badges:"Records", road:"Road to 10",
+      bestUp:"New best!", toBest:n=>`${n} pts to your best`, dailyUp:"New best today!", toDaily:n=>`${n} pts to today's best`,
+      top:"Top number", chain:"Best chain", tens:"10 blasts", nearTen:"Just one step away from 10!", nearPair:l=>`One more ${l} would have made a ${l+1}!`,
+      copied:"Copied! Paste it anywhere", dailyBest:s=>`Today's best: ${s} pts`, dailyNone:"Not played today yet", badgeGot:n=>`Badge unlocked: ${n}`,
+      shareHead:d=>`Three Up Daily ${d}`, shareTop:l=>`Top ${l}`, shareScore:s=>`Score ${s}`,
+      once:"Once a day", left:(h,m)=>h?`${h}h ${m}m`:`${m}m`, dailyResume:"Continue where you left off",
+      dailyDone:(s,l)=>`Today: ${s} pts · next in ${l}`, dailyToast:l=>`The daily challenge is once a day. Next one in ${l}`,
+      dailyResult:l=>`Today's result! Next challenge in ${l}`, playNormal:"Play normal", tapNormal:"Tap anywhere for normal mode",
+      wardrobe:"Skins", skinTip:"Tap a card to see how it breaks", using:"In use",
+      shareHint:"Share to unlock the Neon blocks", gotSkin:n=>`🎁 New skin unlocked: ${n}!`,
+      later:"Later", how:"How", install:"Add",
+      a2hsTip:"📲 Add this game to your home screen so your records don't get erased",
+      a2hsInApp:"📲 Records can get erased inside apps like LINE. Open this page in Safari or Chrome and add it to your home screen",
+      stepsIOS:"In Safari, tap [Share] at the bottom → [Add to Home Screen]",
+      stepsAndroid:"In Chrome, tap [⋮] at the top right → [Add to Home screen]",
+      stepsInApp:"Open the app's menu → [Open in browser] (or [Open in Safari]) → then add it to your home screen",
+      stepsNote:"Note: the home screen app keeps its own records, so move your current ones with a transfer code in Settings",
+      xferOut:"Show transfer code", xferIn:"Restore from a code", copy:"Copy", load:"Load",
+      xferOutNote:"Save this code somewhere (like a notes app) to bring your records to another phone or browser",
+      xferInNote:"Paste your transfer code. Your current records will be replaced by the ones in the code",
+      xferCopied:"Copied", xferBad:"That code doesn't look right. Please copy it again", xferDone:"Records restored!"}
   };
   const T=()=>I18N[settings.lang]||I18N.ja;
   try{ Object.assign(settings, JSON.parse(localStorage.getItem("stage-merge-settings")||"{}")) }catch(e){}
@@ -561,80 +920,213 @@ body{
       gone.forEach(j=>{ grid[j]=0; cells[j].classList.remove("vanish") });
       const nl=Math.min(l+step,MAX);   // 10より上にはならない
       grid[i]=nl; maxSeen=Math.max(maxSeen,nl);
+      noteLevel(nl,chain,size);
       if(nl===MAX){ render(); ripple(i,MAX); explode(i); return }   // 10ができたら光って爆発
       render();
       if(grid[i]>=5) ripple(i,grid[i]);   // 5以上ができたら光の波紋（大きい数字ほど派手）
+      if(grid[i]>=7) juice(i,grid[i]);    // 7〜9はブロックから火花、9は盤面もふわっと光る
       if(grid[i]){ anim(cells[i],"pop"); setTimeout(()=>resolve(i,chain+1),260) }
       else { busy=false; checkOver() }
     },230);
   }
-  // 10が光ってふくらんだあと爆発し、盤面のブロックを全部消す。スコアはそのまま
+  // 10が光ってふくらむ → 盤面全体がふるえる → 爆発。10から近い順にブロックが光って4つに割れ、飛び散って落ちる。スコアはそのまま
   function explode(i){
     const c0=cells[i]; c0.classList.add("charge");
+    // 10ができたときの波紋（ふわっと浮く動き）が割れる動きを上書きしないように外す
+    cells.forEach(c=>{ c.classList.remove("wave"); c.style.animationDelay="" });
+    const filled=cells.filter((c,j)=>grid[j]&&j!==i);
+    setTimeout(()=>filled.forEach(c=>c.classList.add("crack")),350);
     setTimeout(()=>{
-      c0.classList.remove("charge");
-      sfxFinale(); boom(); anim(wrap,"shake-big"); setTimeout(()=>anim(wrap,"shake-big"),380);
+      c0.classList.remove("charge"); filled.forEach(c=>c.classList.remove("crack"));
+      sfxFinale(); boom();
+      const PAD=80, STEP=280;   // STEP：1マス離れるごとの遅れ（ミリ秒）
       const wr=wrap.getBoundingClientRect(), rc=cells[i].getBoundingClientRect();
       const cx=rc.left-wr.left+rc.width/2, cy=rc.top-wr.top+rc.height/2;
-      const far=Math.hypot(wr.width,wr.height)*2.2;
-      // 盤面全体が白く光る
       const fl=document.createElement("div"); fl.className="boom-flash";
       fl.style.setProperty("--fx",cx+"px"); fl.style.setProperty("--fy",cy+"px");
-      wrap.appendChild(fl); setTimeout(()=>fl.remove(),1000);
-      // 盤面の外まで飛ぶ破片と衝撃波のための層
+      wrap.appendChild(fl); setTimeout(()=>fl.remove(),700);
       const bl=document.createElement("div"); bl.className="boom-layer"; wrap.appendChild(bl);
-      setTimeout(()=>bl.remove(),1700);
-      const ox=cx+60, oy=cy+60;
-      [0,140].forEach((sd,k)=>{
+      const ox=cx+PAD, oy=cy+PAD, cellStep=rc.width+8;
+      const r0=Math.floor(i/N), k0=i%N;
+      let maxDelay=0;
+      cells.forEach((c,j)=>{ if(grid[j]) maxDelay=Math.max(maxDelay,Math.hypot(Math.floor(j/N)-r0,j%N-k0)*STEP) });
+      // 衝撃波：ブロックが割れる速さに合わせて広がる
+      const reach=(maxDelay/STEP+1.5)*cellStep*2;
+      [[0,1],[120,.85]].forEach(([sd,k])=>{
         const s=document.createElement("div"); s.className="shock";
-        s.style.left=ox+"px"; s.style.top=oy+"px"; s.style.setProperty("--d",(far*(k?1:.8))+"px"); s.style.setProperty("--sd",sd+"ms");
+        s.style.left=ox+"px"; s.style.top=oy+"px"; s.style.setProperty("--d",reach*k+"px");
+        s.style.setProperty("--sd",sd+"ms"); s.style.setProperty("--sl",(maxDelay+400)+"ms");
         bl.appendChild(s);
       });
-      // ブロックは10から近い順に光って砕け、破片が外へ飛び散る
-      const r0=Math.floor(i/N), k0=i%N;
+      // 割れているあいだ、盤面がゆれつづける
+      for(let t=0;t<=maxDelay+200;t+=260) setTimeout(()=>anim(wrap,"shake-big"),t);
+      let n=0;
       cells.forEach((c,j)=>{
         if(!grid[j]) return;
-        const d=Math.hypot(Math.floor(j/N)-r0, j%N-k0), delay=Math.round(d*60);
+        const d=Math.hypot(Math.floor(j/N)-r0, j%N-k0), delay=Math.round(d*STEP);
         c.style.setProperty("--bd",delay+"ms"); c.classList.add("burst");
-        const r=c.getBoundingClientRect(), bx=r.left-wr.left+r.width/2+60, by=r.top-wr.top+r.height/2+60;
-        const col=getComputedStyle(c).getPropertyValue("--c")||"#fff";
-        const base=j===i?Math.random()*6.28:Math.atan2(by-oy,bx-ox);
-        const many=j===i?16:9;
-        for(let n=0;n<many;n++){
-          const a=j===i?n/many*6.28:base+(Math.random()-.5)*1.6;
-          const dist=(j===i?140:90)+Math.random()*170;
-          const p=document.createElement("div"); p.className="shard";
-          p.style.left=(bx+(Math.random()-.5)*r.width*.6)+"px"; p.style.top=(by+(Math.random()-.5)*r.height*.6)+"px";
-          p.style.setProperty("--c",col.trim()||"#fff");
-          p.style.setProperty("--s",(5+Math.random()*12)+"px");
-          p.style.setProperty("--dx",Math.cos(a)*dist+"px"); p.style.setProperty("--dy",Math.sin(a)*dist+"px");
-          p.style.setProperty("--rot",((Math.random()-.5)*900)+"deg");
-          p.style.setProperty("--sd",(delay+Math.random()*60)+"ms");
+        plop(delay/1000+.1, 300*Math.pow(2,-(n++%6)/12));
+        const r=c.getBoundingClientRect(), bx=r.left-wr.left+PAD, by=r.top-wr.top+PAD, w=r.width/2;
+        const col=(getComputedStyle(c).getPropertyValue("--c")||"#fff").trim()||"#fff";
+        const away=j===i?0:Math.atan2(by+w-oy,bx+w-ox), push=j===i?0:70;
+        // 4つのかけら（左上・右上・左下・右下）
+        [[0,0],[1,0],[0,1],[1,1]].forEach(([qx,qy])=>{
+          const p=document.createElement("div"); p.className="chunk";
+          p.style.left=(bx+qx*w)+"px"; p.style.top=(by+qy*w)+"px";
+          p.style.setProperty("--w",w+"px"); p.style.setProperty("--c",col);
+          const out=(j===i?120:60)+Math.random()*60;
+          p.style.setProperty("--dx",((qx?1:-1)*out+Math.cos(away)*push+(Math.random()-.5)*30)+"px");
+          p.style.setProperty("--dy",((qy?1:-1)*out*.6+Math.sin(away)*push-(j===i?60:20))+"px");
+          p.style.setProperty("--rot",((qx?1:-1)*(200+Math.random()*400))+"deg");
+          p.style.setProperty("--sd",(delay+120)+"ms");
           bl.appendChild(p);
+        });
+        // 火花
+        for(let s=0,m=j===i?18:7;s<m;s++){
+          const a=Math.random()*6.28, dist=40+Math.random()*(j===i?200:110);
+          const sp=document.createElement("div"); sp.className="spark";
+          sp.style.left=(bx+w)+"px"; sp.style.top=(by+w)+"px"; sp.style.setProperty("--c",col);
+          sp.style.setProperty("--s",(3+Math.random()*5)+"px");
+          sp.style.setProperty("--dx",Math.cos(a)*dist+"px"); sp.style.setProperty("--dy",Math.sin(a)*dist+"px");
+          sp.style.setProperty("--sd",(delay+100)+"ms");
+          bl.appendChild(sp);
         }
       });
+      setTimeout(()=>bl.remove(),maxDelay+1500);
       setTimeout(()=>{
         grid.fill(0);
         cells.forEach(c=>{ c.classList.remove("burst"); c.style.removeProperty("--bd") });
-        render(); busy=false;
-      },950);
-    },800);
+        render(); busy=false; saveRun();
+      },maxDelay+400);
+    },900);
   }
+  // 7〜9ができたとき：ブロックから火花が散る（数字が大きいほど多い）。9は盤面もふわっと光る
+  function juice(i,lv){
+    if(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const wr=wrap.getBoundingClientRect(), r=cells[i].getBoundingClientRect();
+    const cx=r.left-wr.left+r.width/2, cy=r.top-wr.top+r.height/2;
+    const col=(getComputedStyle(cells[i]).getPropertyValue("--c")||"#fff").trim()||"#fff";
+    for(let n=0,m=(lv-6)*14;n<m;n++){
+      const a=Math.random()*6.28, d=30+Math.random()*(40+lv*12);
+      const s=document.createElement("div"); s.className="mini-spark";
+      s.style.left=cx+"px"; s.style.top=cy+"px"; s.style.setProperty("--c",col);
+      s.style.setProperty("--s",(5+Math.random()*6)+"px");
+      s.style.setProperty("--dx",Math.cos(a)*d+"px"); s.style.setProperty("--dy",Math.sin(a)*d+"px");
+      wrap.appendChild(s); setTimeout(()=>s.remove(),1000);
+    }
+    if(lv===9){
+      const f=document.createElement("div"); f.className="nine-flash";
+      f.style.setProperty("--fx",cx+"px"); f.style.setProperty("--fy",cy+"px");
+      wrap.appendChild(f); setTimeout(()=>f.remove(),700);
+    }
+  }
+  // おわり：今回のハイライト、本当に惜しかったときだけ「惜しい！」、どこをタップしてもすぐもう1回
   function checkOver(){
-    if(!grid.every(v=>v)) return;
+    if(!grid.every(v=>v)){ saveRun(); return }
     over=true;
-    const isBest=score>best;
-    if(isBest){ best=score; try{ localStorage.setItem("stage-merge-best",best) }catch(e){} }
-    lastOver={score,isBest}; overLine();
+    let isBest, gap;
+    if(mode==="daily"){
+      // 1日1回なので、この1回がその日の記録になる
+      isBest=true; gap=0;
+      try{ localStorage.setItem("threeup-daily-"+dailyDay,score); localStorage.removeItem(runKey(dailyDay)) }catch(e){}
+      grant("daily");
+      // 今日のチャレンジを遊んだ日数（日付ごとの記録の数）
+      try{ let n=0; for(let k=0;k<localStorage.length;k++) if(/^threeup-daily-\d{8}$/.test(localStorage.key(k))) n++; if(n>=3) grant("daily3") }catch(e){}
+    }else{
+      isBest=score>best; gap=best-score;
+      if(isBest){ best=score; try{ localStorage.setItem("stage-merge-best",best) }catch(e){} }
+    }
+    // 惜しかったこと（盤面に本当にあったことだけ）
+    let near="";
+    if(gTop===9) near=T().nearTen;
+    else for(let l=9;l>=5;l--){ if(grid.filter(v=>v===l).length>=2){ near=T().nearPair(l); break } }
+    lastOver={score,isBest,gap,near,top:gTop,chain:gChain,tens:gTens};
+    overLine(); drawRoads();
+    $("shareNote").textContent=badges.share?"":T().shareHint;
     $("over").hidden=false; render(); sfxOver();
   }
   function start(){
     grid=Array(N*N).fill(0); score=0; busy=false; over=false; maxSeen=1; lastNext=1; runNext=1;   // 最初の「つぎ」は1
+    gTop=1; gChain=1; gTens=0;
+    if(mode==="daily"){ dailyDay=todayKey(); rnd=dailyRnd(dailyDay,0) } else rnd=Math.random;
     grid[6]=1; grid[7]=1;   // 最初の1手で合体を体験できるように
     cur=1;
+    $("modeTag").textContent=mode==="daily"?T().daily+" "+todayLabel():"";
+    $("retry").textContent=T().retry; $("tapHint").textContent=T().tapHint;
     $("over").hidden=true; render();
   }
-  $("retry").addEventListener("click",start);
+  // 今日のチャレンジ：とちゅうのものがあればつづきから、なければ最初から（はじめた時点で今日の1回を使う）
+  function startDaily(){
+    mode="daily"; start();
+    const r=getRun();
+    if(r&&Array.isArray(r.grid)&&r.grid.length===N*N){
+      grid=r.grid; score=+r.score||0; cur=r.cur||1; maxSeen=r.maxSeen||1; lastNext=r.lastNext||1; runNext=r.runNext||1;
+      gTop=r.gTop||1; gChain=r.gChain||1; gTens=r.gTens||0;
+      rnd=dailyRnd(dailyDay,+r.n||0);
+      render(); checkOver();
+    }else saveRun();
+  }
+  // おわったあと：ふつうのゲームはもう1回、今日のチャレンジは「ふつうで遊ぶ」
+  const again=()=>{ mode="normal"; start() };
+  $("retry").addEventListener("click",again);
+  // おわりの画面は、ボタン以外のどこをタップしてもすぐもう1回
+  $("over").addEventListener("click",e=>{ if(!e.target.closest("button")) again() });
+  // シェア：今回の最高までの色を絵文字でならべる（スマホはシェア画面、パソコンはコピー）
+  const EMO=["","🟦","🩵","🟩","🟨","🟧","🟥","🟪","⬜","💠","💎"];
+  $("share").addEventListener("click",async()=>{
+    if(!lastOver) return;
+    const t=T(), top=Math.min(lastOver.top,10);
+    // リンクに ?from=share をつけて、シェアから来た人にもバッジを出す
+    const lines=[mode==="daily"?t.shareHead(todayLabel()):"Three Up", EMO.slice(1,top+1).join("")+" "+t.shareTop(top), t.shareScore(lastOver.score), "https://threeup-game.github.io/?from=share"];
+    const text=lines.join("\n");
+    try{
+      if(navigator.share){ await navigator.share({text}); shared(); return }
+      await navigator.clipboard.writeText(text); $("shareNote").textContent=t.copied; shared();
+    }catch(e){
+      if(e&&e.name==="AbortError") return;   // シェア画面を閉じただけなら特典はなし
+      try{ await navigator.clipboard.writeText(text); $("shareNote").textContent=t.copied }catch(_){ $("shareNote").textContent=text }
+      shared();
+    }
+  });
+  // シェアの特典：はじめてシェアしたら「ネオン」のブロックが解放されて、すぐに切りかわる
+  function shared(){
+    if(badges.share) return;
+    grant("share"); settings.skin="neon"; saveSettings(); applySkin();
+  }
+  // いま使っているきせかえをゲーム画面に反映（持っていないものは「ふつう」にする）
+  function applySkin(){
+    const s=SKINS.find(x=>x.id===settings.skin);
+    if(s&&s.id!=="normal"&&hasSkin(s)) document.body.dataset.skin=s.id; else delete document.body.dataset.skin;
+    if(!skinM.hidden) drawSkins();
+  }
+  // ---- きせかえ画面 ----
+  const skinM=$("skinM");
+  function drawSkins(){
+    const t=T(), en=settings.lang==="en", now=document.body.dataset.skin||"normal";
+    $("skinList").innerHTML=SKINS.map(s=>{
+      const own=hasSkin(s), using=own&&s.id===now;
+      const how=!own?"🔒 "+(en?s.howEn:s.howJa):(using?t.using:"");
+      return `<button class="pv${own?"":" locked"}${s.id==="normal"?" skin-wide":""}" type="button" data-pv="${s.id}" aria-pressed="${using}">`
+        +`<span class="pv-tiles">${[2,6,10].map(l=>`<span class="pv-t" data-l="${l}">${tileHTML(l)}</span>`).join("")}</span>`
+        +`<span class="pv-name">${en?s.en:s.ja}</span><span class="pv-how">${how}</span></button>`;
+    }).join("");
+  }
+  $("skinList").addEventListener("click",e=>{
+    const card=e.target.closest(".pv"); if(!card) return;
+    const s=SKINS.find(x=>x.id===card.dataset.pv);
+    // 見本のブロックを順番に壊して、少ししたら元に戻す
+    card.querySelectorAll(".pv-t").forEach((p,k)=>{ p.style.setProperty("--bd",k*120+"ms"); p.classList.remove("burst"); void p.offsetWidth; p.classList.add("burst") });
+    plop();
+    setTimeout(()=>{
+      card.querySelectorAll(".pv-t").forEach(p=>p.classList.remove("burst"));
+      if(hasSkin(s)){ settings.skin=s.id; saveSettings(); applySkin() }
+    },900);
+  });
+  function openSkins(){ opener=document.activeElement; drawSkins(); skinM.hidden=false; $("skinClose").focus() }
+  const closeSkins=()=>{ skinM.hidden=true; opener&&opener.focus&&opener.focus() };
+  $("mSkin").addEventListener("click",openSkins);
+  $("skinClose").addEventListener("click",closeSkins);
+  skinM.addEventListener("click",e=>{ if(e.target===skinM) closeSkins() });
   const help=$("help");
   let opener=null;   // 閉じたら、開いたボタンにフォーカスを戻す
   const openHelp=()=>{ opener=document.activeElement; help.hidden=false; $("helpClose").focus() };
@@ -646,16 +1138,45 @@ body{
     if(e.key!=="Escape") return;
     if(!help.hidden) closeHelp();
     if(!setM.hidden) closeSet();
+    if(!badgeM.hidden) closeBadges();
+    if(!skinM.hidden) closeSkins();
+  });
+  // おわりの画面で Enter かスペースでもすぐもう1回
+  document.addEventListener("keydown",e=>{
+    if(over&&!$("over").hidden&&(e.key==="Enter"||e.key===" ")&&!(e.target&&e.target.closest&&e.target.closest("button"))){ e.preventDefault(); again() }
   });
 
   const setM=$("settings");
-  const openSet=()=>{ opener=document.activeElement; setM.hidden=false; $("setClose").focus() };
+  // メニューから開いたときは「メニューにもどる」はいらないので出さない
+  // 今日のチャレンジ中は「やりなおす」を出さない（1日1回なので）
+  const openSet=()=>{ opener=document.activeElement; $("sMenu").hidden=!menu.hidden; $("rGame").hidden=mode==="daily"||!menu.hidden; $("secGame").hidden=!menu.hidden; setM.hidden=false; $("setClose").focus() };
   const closeSet=()=>{ setM.hidden=true; opener&&opener.focus&&opener.focus() };
 
   // メニュー画面
   const menu=$("menu");
-  function showMenu(){ $("menuBest").textContent=best; menu.hidden=false; $("mStart").focus() }
-  $("mStart").addEventListener("click",()=>{ menu.hidden=true; plop() });
+  function dailyInfo(){
+    const d=getDailyBest(), t=T();
+    $("dailyInfo").textContent=d!==null?t.dailyDone(d,untilNext()):getRun()?t.dailyResume:t.dailyNone;
+    $("mDaily").classList.toggle("done",d!==null);
+  }
+  setInterval(()=>{ if(!menu.hidden) dailyInfo() },30000);   // のこり時間を書きかえる（日付が変わったら、また遊べる表示にもどる）
+  function showMenu(){ $("menuBest").textContent=best; dailyInfo(); menuCounts(); drawRoads(); menu.hidden=false; $("mStart").focus() }
+  $("mStart").addEventListener("click",()=>{ mode="normal"; start(); menu.hidden=true; plop(); keepData() });
+  $("mDaily").addEventListener("click",()=>{
+    if(dailyDone()){ toast(T().dailyToast(untilNext())); dailyInfo(); return }
+    startDaily(); menu.hidden=true; plop(); keepData();
+  });
+  // きろく（バッジ）
+  const badgeM=$("badgeM");
+  function openBadges(){
+    opener=document.activeElement; drawRoads();
+    $("badgeList").innerHTML=BADGES.map(b=>`<div class="badge${badges[b.id]?" got":""}"><span class="ic" aria-hidden="true">${b.ic}</span>${badges[b.id]?(b[settings.lang]||b.ja):"？？？"}</div>`).join("");
+    badgeM.hidden=false; $("badgeClose").focus();
+  }
+  const closeBadges=()=>{ badgeM.hidden=true; opener&&opener.focus&&opener.focus() };
+  $("mBadges").addEventListener("click",openBadges);
+  $("badgeClose").addEventListener("click",closeBadges);
+  badgeM.addEventListener("click",e=>{ if(e.target===badgeM) closeBadges() });
   $("mSet").addEventListener("click",openSet);
   $("mHelp").addEventListener("click",openHelp);
   $("toMenu").addEventListener("click",()=>{ start(); showMenu() });
@@ -669,19 +1190,127 @@ body{
   $("tSound").addEventListener("click",()=>{ settings.sound=!settings.sound; saveSettings(); syncToggles(); plop() });
   syncToggles();
 
+  // ---- ① ホーム画面に追加の案内（スマホのブラウザで遊んでいるときだけ、メニューに出す） ----
+  const UA=navigator.userAgent||"";
+  const isIOS=/iPhone|iPad|iPod/.test(UA)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  const isAndroid=/Android/i.test(UA);
+  const inApp=/ Line\/|FBAN|FBAV|Instagram|TikTok|musical_ly/i.test(UA);   // LINE などアプリの中のブラウザ
+  const standalone=(window.matchMedia&&matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true;
+  let installEv=null;   // Android の Chrome で「追加する」ボタンを直接出せるとき
+  window.addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); installEv=e; updateA2hs() });
+  function a2hsHidden(){ try{ return localStorage.getItem("threeup-a2hs-later")===todayKey() }catch(e){ return false } }
+  function updateA2hs(){
+    const show=(isIOS||isAndroid)&&!standalone&&!a2hsHidden();
+    $("a2hs").hidden=!show; if(!show) return;
+    const t=T();
+    $("a2hsText").textContent=inApp?t.a2hsInApp:t.a2hsTip;
+    $("a2hsHow").textContent=installEv&&!inApp?t.install:t.how;
+    $("a2hsSteps").textContent=(inApp?t.stepsInApp:isIOS?t.stepsIOS:t.stepsAndroid)+"\n"+t.stepsNote;
+  }
+  $("a2hsHow").addEventListener("click",async()=>{
+    if(installEv&&!inApp){ installEv.prompt(); try{ await installEv.userChoice }catch(e){} installEv=null; updateA2hs(); return }
+    $("a2hsSteps").hidden=!$("a2hsSteps").hidden;
+  });
+  // 「あとで」は今日だけかくす（次の日にまた出る）
+  $("a2hsX").addEventListener("click",()=>{ try{ localStorage.setItem("threeup-a2hs-later",todayKey()) }catch(e){} updateA2hs() });
+
+  // ---- ② ブラウザに「この記録は消さないで」とお願いする（遊びはじめたときに1回） ----
+  let askedKeep=false;
+  function keepData(){
+    if(askedKeep) return; askedKeep=true;
+    if(/Firefox/i.test(UA)) return;   // Firefox は確認の画面が出てしまうので、しない
+    try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persisted().then(p=>p||navigator.storage.persist()).catch(()=>{}) }catch(e){}
+  }
+
+  // ---- ③ 引き継ぎコード：記録を文字にして、ほかのスマホやブラウザで読みこむ（サーバーなし） ----
+  // 中身：ベスト・バッジ・設定・最近7日の「今日のチャレンジ」の記録。最後の4文字で打ちまちがいを見つける
+  const sum4=s=>{ let h=0; for(let k=0;k<s.length;k++) h=(h*31+s.charCodeAt(k))>>>0; return (h&0xffff).toString(16).padStart(4,"0") };
+  function makeCode(){
+    const d={};
+    for(let k=0;k<7;k++){ const x=new Date(); x.setDate(x.getDate()-k); const key=x.getFullYear()+pad2(x.getMonth()+1)+pad2(x.getDate());
+      try{ const v=localStorage.getItem("threeup-daily-"+key); if(v!==null) d[key]=+v }catch(e){} }
+    const data={v:1, b:best, g:Object.keys(badges).filter(id=>badges[id]), s:settings, d};
+    const b64=btoa(unescape(encodeURIComponent(JSON.stringify(data))));
+    return "TU1-"+b64+"-"+sum4(b64);
+  }
+  function readCode(code){
+    const m=String(code).replace(/\s+/g,"").match(/^TU1-([A-Za-z0-9+/=]+)-([0-9a-f]{4})$/);
+    if(!m||sum4(m[1])!==m[2]) return null;
+    try{ const data=JSON.parse(decodeURIComponent(escape(atob(m[1])))); return data&&data.v===1?data:null }catch(e){ return null }
+  }
+  let xferMode="";
+  function openXfer(kind){
+    xferMode=kind; const t=T(), box=$("xferBox");
+    $("xfer").hidden=false; $("xferMsg").textContent="";
+    $("xferNote").textContent=kind==="out"?t.xferOutNote:t.xferInNote;
+    $("xferGo").textContent=kind==="out"?t.copy:t.load;
+    box.readOnly=kind==="out"; box.value=kind==="out"?makeCode():"";
+    if(kind==="out"){ box.focus(); box.select() } else box.focus();
+  }
+  $("xOut").addEventListener("click",()=>openXfer("out"));
+  $("xIn").addEventListener("click",()=>openXfer("in"));
+  $("xferX").addEventListener("click",()=>{ $("xfer").hidden=true; xferMode="" });
+  $("xferGo").addEventListener("click",async()=>{
+    const t=T(), box=$("xferBox");
+    if(xferMode==="out"){
+      try{ await navigator.clipboard.writeText(box.value); $("xferMsg").textContent=t.xferCopied }
+      catch(e){ box.focus(); box.select(); try{ document.execCommand("copy"); $("xferMsg").textContent=t.xferCopied }catch(_){} }
+      return;
+    }
+    const data=readCode(box.value);
+    if(!data){ $("xferMsg").textContent=t.xferBad; return }
+    try{
+      localStorage.setItem("stage-merge-best",String(+data.b||0));
+      const g={}; (data.g||[]).forEach(id=>{ if(typeof id==="string") g[id]=1 });
+      localStorage.setItem("threeup-badges",JSON.stringify(g));
+      if(data.s&&typeof data.s==="object") localStorage.setItem("stage-merge-settings",JSON.stringify({sound:data.s.sound!==false, lang:data.s.lang==="en"?"en":"ja", skin:String(data.s.skin||"normal")}));
+      Object.keys(data.d||{}).forEach(k=>{ if(/^\d{8}$/.test(k)) localStorage.setItem("threeup-daily-"+k,String(+data.d[k]||0)) });
+    }catch(e){ $("xferMsg").textContent=t.xferBad; return }
+    $("xferMsg").textContent=t.xferDone;
+    setTimeout(()=>location.reload(),1200);   // 読みこみ直して、もどした記録で始める
+  });
+
+  // あそびかたのブロックの見本（ルールの順番どおり。最後の「おわり」は見本なし）
+  function helpEx(k){
+    const ex=l=>`<span class="ex-t" data-l="${l}">${tileHTML(l)}</span>`, arw=`<span class="arw">→</span>`, tag=s=>`<span class="tag">${s}</span>`;
+    const row=(n,l,to,s)=>Array(n).fill(l).map(ex).join("")+arw+ex(to)+(s?tag(s):"");
+    const h=[`<span class="ex-lab">${T().next}</span>${ex(1)}${arw}<span class="ex-t ex-empty"></span>${tag("👆")}`,
+      row(3,2,3), row(4,2,4,"×2"), row(5,2,5,"×3"), row(3,9,10,"💥"), ""][k];
+    return h?`<div class="r-ex" aria-hidden="true">${h}</div>`:"";
+  }
+  // メニューのタイルに「いくつ集めたか」を出す
+  function menuCounts(){
+    const t=T(), b=BADGES.filter(x=>badges[x.id]).length, s=SKINS.filter(hasSkin).length;
+    $("badgeCount").textContent=$("badgeCountM").textContent=t.gotN(b,BADGES.length);
+    $("skinCount").textContent=$("skinCountM").textContent=t.gotN(s,SKINS.length);
+  }
   // 言語の切り替え
   let lastOver=null;
-  function overLine(){ if(lastOver) $("overText").textContent=T().pts(lastOver.score)+(lastOver.isBest?T().newBest:"") }
+  function overLine(){
+    if(!lastOver) return;
+    const t=T(), o=lastOver;
+    $("overScore").textContent=o.score;
+    $("overTag").textContent=mode==="daily"?t.dailyResult(untilNext()):o.isBest?t.bestUp:t.toBest(o.gap);
+    $("retry").textContent=mode==="daily"?t.playNormal:t.retry;
+    $("tapHint").textContent=mode==="daily"?t.tapNormal:t.tapHint;
+    $("near").hidden=!o.near; $("near").textContent=o.near;
+    $("hl").innerHTML=`<div>${t.top}<div class="mini-tile" data-l="${o.top}">${tileHTML(o.top)}</div></div>`
+      +`<div>${t.chain}<b>${o.chain}</b></div>`+(o.tens?`<div>${t.tens}<b>${o.tens}</b></div>`:"");
+  }
   function applyLang(){
     const t=T();
     document.documentElement.lang=settings.lang;
     document.querySelectorAll("[data-t]").forEach(el=>{ el.textContent=t[el.dataset.t] });
     document.querySelectorAll("[data-ta]").forEach(el=>{ el.setAttribute("aria-label",t[el.dataset.ta]) });
-    $("rules").innerHTML=t.rules.map(r=>`<li>${r}</li>`).join("");
-    document.querySelectorAll(".lang-btn").forEach(b=>b.setAttribute("aria-pressed",b.dataset.lang===settings.lang));
-    overLine(); render();
+    $("rules").innerHTML=t.rules.map((r,k)=>`<li><span class="r-no">${k+1}</span><div class="r-body"><div>${r}</div>${helpEx(k)}</div></li>`).join("");
+    $("helpExtras").innerHTML=t.helpExtras.map(x=>`<li>${x}</li>`).join("");
+    menuCounts();
+    document.querySelectorAll(".lang-btn[data-lang]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.lang===settings.lang));
+    overLine(); render(); drawRoads(); dailyInfo(); applySkin(); updateA2hs();
+    if(!$("xfer").hidden) openXfer(xferMode);
+    if(grid) $("modeTag").textContent=mode==="daily"?t.daily+" "+todayLabel():"";
   }
-  document.querySelectorAll(".lang-btn").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll(".lang-btn[data-lang]").forEach(b=>b.addEventListener("click",()=>{
     settings.lang=b.dataset.lang; saveSettings(); applyLang();
   }));
   applyLang();
@@ -690,9 +1319,16 @@ body{
   let pending=null;
   function askReset(kind){
     pending=kind; $("resetDone").textContent="";
-    $("confirmText").textContent=kind==="restart"?T().confirmRestart:T().confirmSettings;
+    $("confirmText").textContent=kind==="restart"?T().confirmRestart:kind==="menu"?T().confirmMenu:T().confirmSettings;
     $("confirm").hidden=false; $("cNo").focus();
   }
+  // メニューにもどる：遊んでいる途中なら確認を出す（まだ何もしていない・おわった後なら、すぐもどる）
+  function goMenu(){
+    pending=null; $("confirm").hidden=true; $("xfer").hidden=true; setM.hidden=true;
+    start(); showMenu();
+  }
+  // 今日のチャレンジは盤面を保存してあるので、確認なしでもどる（あとでつづきから遊べる）
+  $("sMenu").addEventListener("click",()=>{ if(score>0&&!over&&mode!=="daily") askReset("menu"); else goMenu() });
   $("rGame").addEventListener("click",()=>askReset("restart"));
   $("rSet").addEventListener("click",()=>askReset("settings"));
   $("cNo").addEventListener("click",()=>{ pending=null; $("confirm").hidden=true });
@@ -702,6 +1338,8 @@ body{
       pending=null; $("confirm").hidden=true;
       start(); setM.hidden=true; menu.hidden=true;
       return;
+    }else if(pending==="menu"){
+      goMenu(); return;
     }else if(pending==="settings"){
       settings.sound=true; settings.lang=/^ja/i.test(navigator.language||"ja")?"ja":"en";
       saveSettings(); syncToggles(); applyLang();
@@ -710,8 +1348,17 @@ body{
     pending=null; $("confirm").hidden=true;
   });
   // 設定を閉じたら確認も閉じる
-  $("setClose").addEventListener("click",()=>{ pending=null; $("confirm").hidden=true; $("resetDone").textContent="" });
-  start();
+  $("setClose").addEventListener("click",()=>{ pending=null; $("confirm").hidden=true; $("resetDone").textContent=""; $("xfer").hidden=true; xferMode="" });
+  grant("welcome",true);   // 「10への道」は1つ目がはじめから埋まっている
+  // シェアされたリンク（?from=share）から来た人にはバッジ。アドレスからは消しておく
+  try{
+    const q=new URLSearchParams(location.search);
+    if(q.get("from")==="share"){
+      setTimeout(()=>grant("invited"),600);
+      q.delete("from"); history.replaceState(null,"",location.pathname+(q.toString()?"?"+q:"")+location.hash);
+    }
+  }catch(e){}
+  start(); drawRoads(); dailyInfo(); applySkin();
 })();
 </script>
 
